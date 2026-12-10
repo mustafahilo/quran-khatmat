@@ -97,6 +97,32 @@
       padding-top: 6px;
     }
 
+    .sync-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: var(--green-soft);
+      color: var(--green-dark);
+      border: 1px solid var(--green-border);
+      margin-top: 6px;
+    }
+
+    .sync-status-pill.syncing {
+      background-color: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .sync-status-pill.offline {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
     .nav-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -286,7 +312,6 @@
       font-size: 15px;
     }
 
-    /* لوحات الحالة الثلاث الملوّنة */
     .status-boards-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -375,7 +400,6 @@
       line-height: 1.8;
     }
 
-    /* واجهة المشترك */
     .subscriber-welcome-card {
       background-color: var(--white);
       border: 1px solid var(--border);
@@ -693,7 +717,6 @@
 </head>
 <body>
   <div class="app-container">
-    <!-- الترويسة وشعار المصحف البسيط -->
     <header class="header">
       <div class="brand">
         <svg class="mushaf-icon" viewBox="0 0 64 64" aria-label="شعار المصحف">
@@ -709,12 +732,12 @@
         <div>
           <h1 class="brand-title">الختمات القرآنية المباركة</h1>
           <p class="brand-subtitle">متابعة أسبوعية ميسّرة للختمات القرآنية المباركة</p>
+          <span id="supabaseSyncBadge" class="sync-status-pill">متصل بـ Supabase</span>
         </div>
       </div>
       <div class="header-credit">تصميم وتطوير: د. مصطفى حلو علي</div>
     </header>
 
-    <!-- التبديل بين قسم المشترك وقسم المدير -->
     <nav class="nav-tabs" aria-label="الأقسام الرئيسية">
       <button id="tabSubscriberBtn" class="nav-tab active" type="button" onclick="switchView('subscriber')">
         قسم المشترك
@@ -724,7 +747,6 @@
       </button>
     </nav>
 
-    <!-- شريط التنقل بين الأسابيع -->
     <section class="week-bar" aria-label="التنقل بين الأسابيع">
       <div>
         <div id="weekLabel" class="week-info">الأسبوع 0</div>
@@ -736,9 +758,7 @@
       </div>
     </section>
 
-    <!-- ==================== قسم المشترك ==================== -->
     <main id="subscriberView">
-      <!-- بطاقة الدخول برقم الهاتف (تختفي بعد الدخول الناجح) -->
       <div id="subscriberLoginCard" class="card">
         <h2 class="card-title">الدخول برقم الهاتف</h2>
         <label for="subscriberPhoneInput">أدخل رقم هاتفك المسجل</label>
@@ -757,7 +777,6 @@
         <div id="subscriberMessage"></div>
       </div>
 
-      <!-- واجهة المشترك بعد الدخول -->
       <div id="subscriberCard" class="hidden">
         <div class="subscriber-welcome-card">
           <div class="member-row-head">
@@ -767,10 +786,8 @@
             </button>
           </div>
 
-          <!-- نص الختمات كما كتبه أو عدّله المدير -->
           <div id="subscriberKhatmaTextBox" class="khatma-message-banner"></div>
 
-          <!-- بطاقة واحدة تجمع كل الأجزاء المطلوبة للمشترك بدون رقم الموضع -->
           <div class="subscriber-unified-card">
             <div id="topConfirmationBanner" class="top-confirmation-banner hidden"></div>
 
@@ -799,7 +816,6 @@
             </div>
           </div>
 
-          <!-- قراءة الجزء من الموبايل مع استماع مدمج أسفل القراءة -->
           <div class="reader-box-card">
             <h3 class="card-title" style="margin-bottom: 10px;">قراءة الجزء</h3>
             <div id="readerActionButtons" class="actions-row"></div>
@@ -836,7 +852,6 @@
             </div>
           </div>
 
-          <!-- التواصل مع الإدارة -->
           <div class="chat-box-card">
             <h3 class="card-title" style="margin-bottom: 8px;">التواصل مع الإدارة</h3>
             <p style="margin: 0 0 10px; color: var(--text-muted); font-size: 16px;">
@@ -860,7 +875,6 @@
       </div>
     </main>
 
-    <!-- ==================== قسم المدير ==================== -->
     <section id="adminView" class="hidden">
       <div id="adminLoginCard" class="card">
         <h2 class="card-title">دخول المدير</h2>
@@ -882,7 +896,6 @@
       </div>
 
       <div id="adminPanel" class="hidden">
-        <!-- أولاً: قائمة الختمات وتبليغ واتساب الأسبوعي -->
         <div class="card">
           <div class="member-row-head">
             <h2 class="card-title" style="margin: 0;">قائمة الختمات وتبليغ واتساب الأسبوعي</h2>
@@ -912,7 +925,6 @@
           <div id="whatsappActionMessage"></div>
         </div>
 
-        <!-- ثانياً: لوحات المتابعة والتقارير التفاعلية -->
         <div class="card">
           <h2 class="card-title">لوحات المتابعة والتقارير</h2>
 
@@ -996,7 +1008,6 @@
           </div>
         </div>
 
-        <!-- ثالثاً: البحث ومتابعة حالة المشتركين وتعديل رقم الهاتف والحالة وإرسال رسالة مباشرة (يظهر فقط عند البحث) -->
         <div class="card">
           <h2 class="card-title">البحث ومتابعة حالة المشتركين</h2>
           <label for="searchMemberInput">بحث عن عضو بالاسم أو رقم الهاتف</label>
@@ -1010,13 +1021,11 @@
           <div id="adminMembersList" style="margin-top: 14px;"></div>
         </div>
 
-        <!-- رابعاً: رسائل التواصل مع المشتركين -->
         <div class="card">
           <h2 class="card-title">رسائل التواصل مع المشتركين (<span id="adminMessagesCount">0</span>)</h2>
           <div id="adminMessagesList"></div>
         </div>
 
-        <!-- خامساً: النسخ الاحتياطي والاستيراد وإعادة الضبط -->
         <div class="card">
           <h2 class="card-title">النسخ الاحتياطي والاستيراد وإعادة الضبط</h2>
           <div class="actions-row">
@@ -1036,15 +1045,16 @@
   </div>
 
   <script>
-    /**
-     * طبقة البيانات المنفصلة (KhatmaDataLayer)
-     * جاهزة للترحيل لاحقاً إلى Supabase دون تغيير منطق الواجهة.
-     */
+    const SUPABASE_URL = "https://tbuhmyduhibhziwqhlxj.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R5w8H9E_o165kLCzCzaZ7w_U2qwHbKI";
+    const REST_BASE = `${SUPABASE_URL}/rest/v1`;
+
     const STORAGE_KEY = "quran_khatmat_actual_v3";
     const SAVED_PHONE_KEY = "quran_khatmat_subscriber_phone_v1";
     const JUZ_CACHE_PREFIX = "quran_juz_text_v1_";
     const FIXED_RECITER = "ar.abdulbasitmurattal";
     const ADMIN_DEMO_CODE = "1111@1111";
+    const ADMIN_DISPLAY_NAME = "أبو تقى";
     const TOTAL_SLOTS = 30;
     const BASE_THURSDAY_ISO = "2026-12-10";
 
@@ -1244,6 +1254,64 @@
       }
     ];
 
+    function setSyncBadge(mode, label) {
+      const badge = document.getElementById("supabaseSyncBadge");
+      if (!badge) return;
+      badge.classList.remove("syncing", "offline");
+      if (mode === "syncing") badge.classList.add("syncing");
+      if (mode === "offline") badge.classList.add("offline");
+      badge.textContent = label;
+    }
+
+    const SupabaseClient = {
+      headers(prefer = "") {
+        const h = {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Content-Type": "application/json"
+        };
+        if (prefer) h["Prefer"] = prefer;
+        return h;
+      },
+
+      async select(table, query = "") {
+        const url = `${REST_BASE}/${table}${query ? "?" + query : ""}`;
+        const res = await fetch(url, { headers: this.headers() });
+        if (!res.ok) {
+          throw new Error(`Supabase GET ${table} failed (${res.status})`);
+        }
+        return res.json();
+      },
+
+      async upsert(table, rows, onConflict = "") {
+        if (!Array.isArray(rows) || rows.length === 0) return [];
+        const conflictParam = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : "";
+        const url = `${REST_BASE}/${table}${conflictParam}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: this.headers("resolution=merge-duplicates,return=representation"),
+          body: JSON.stringify(rows)
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          throw new Error(`Supabase UPSERT ${table} failed (${res.status}): ${errText}`);
+        }
+        return res.json().catch(() => []);
+      },
+
+      async deleteRows(table, filterQuery) {
+        const url = `${REST_BASE}/${table}?${filterQuery}`;
+        const res = await fetch(url, {
+          method: "DELETE",
+          headers: this.headers("return=minimal")
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          throw new Error(`Supabase DELETE ${table} failed (${res.status}): ${errText}`);
+        }
+      }
+    };
+
     function getInitialSeedState() {
       const khatmas = [];
       const members = [];
@@ -1292,55 +1360,381 @@
       };
     }
 
+    function normalizeLoadedState(parsed) {
+      const seed = getInitialSeedState();
+      if (!parsed || typeof parsed !== "object") return seed;
+      const khatmas = Array.isArray(parsed.khatmas) && parsed.khatmas.length > 0 ? parsed.khatmas : seed.khatmas;
+      const members = Array.isArray(parsed.members) ? parsed.members : seed.members;
+      const currentWeek = Number.isInteger(parsed.currentWeek) ? parsed.currentWeek : 0;
+      const progressByWeek = parsed.progressByWeek && typeof parsed.progressByWeek === "object"
+        ? parsed.progressByWeek
+        : {};
+      const messages = Array.isArray(parsed.messages) ? parsed.messages : [];
+      const templateConfig = parsed.templateConfig && typeof parsed.templateConfig === "object"
+        ? {
+            preambleLines: Array.isArray(parsed.templateConfig.preambleLines)
+              ? parsed.templateConfig.preambleLines
+              : [...DEFAULT_PREAMBLE_LINES],
+            postambleLines: Array.isArray(parsed.templateConfig.postambleLines)
+              ? parsed.templateConfig.postambleLines
+              : [...DEFAULT_POSTAMBLE_LINES]
+          }
+        : {
+            preambleLines: [...DEFAULT_PREAMBLE_LINES],
+            postambleLines: [...DEFAULT_POSTAMBLE_LINES]
+          };
+
+      return { currentWeek, khatmas, members, progressByWeek, messages, templateConfig };
+    }
+
     const KhatmaDataLayer = {
-      loadState() {
+      loadLocalState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) {
             const seed = getInitialSeedState();
-            this.saveState(seed);
+            this.saveLocalState(seed);
             return seed;
           }
-          const parsed = JSON.parse(raw);
-          if (!parsed || !Array.isArray(parsed.khatmas) || !Array.isArray(parsed.members)) {
-            const seed = getInitialSeedState();
-            this.saveState(seed);
-            return seed;
-          }
-          parsed.currentWeek = Number.isInteger(parsed.currentWeek) ? parsed.currentWeek : 0;
-          parsed.progressByWeek = parsed.progressByWeek && typeof parsed.progressByWeek === "object"
-            ? parsed.progressByWeek
-            : {};
-          parsed.messages = Array.isArray(parsed.messages) ? parsed.messages : [];
-          parsed.templateConfig = parsed.templateConfig && typeof parsed.templateConfig === "object"
-            ? {
-                preambleLines: Array.isArray(parsed.templateConfig.preambleLines)
-                  ? parsed.templateConfig.preambleLines
-                  : [...DEFAULT_PREAMBLE_LINES],
-                postambleLines: Array.isArray(parsed.templateConfig.postambleLines)
-                  ? parsed.templateConfig.postambleLines
-                  : [...DEFAULT_POSTAMBLE_LINES]
-              }
-            : {
-                preambleLines: [...DEFAULT_PREAMBLE_LINES],
-                postambleLines: [...DEFAULT_POSTAMBLE_LINES]
-              };
-          return parsed;
+          const normalized = normalizeLoadedState(JSON.parse(raw));
+          this.saveLocalState(normalized);
+          return normalized;
         } catch (err) {
           const seed = getInitialSeedState();
-          this.saveState(seed);
+          this.saveLocalState(seed);
           return seed;
         }
       },
 
+      saveLocalState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      },
+
       saveState(state) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        this.saveLocalState(state);
       },
 
       resetToSeed() {
         const seed = getInitialSeedState();
-        this.saveState(seed);
+        this.saveLocalState(seed);
         return seed;
+      },
+
+      async pushFullStateToSupabase(state) {
+        setSyncBadge("syncing", "جاري المزامنة مع Supabase...");
+        try {
+          const khatmaRows = state.khatmas.map((k, idx) => ({
+            id: `khatma-${k.id}`,
+            title: k.title,
+            week_label: JSON.stringify({
+              currentWeek: state.currentWeek,
+              preambleLines: state.templateConfig?.preambleLines || DEFAULT_PREAMBLE_LINES,
+              postambleLines: state.templateConfig?.postambleLines || DEFAULT_POSTAMBLE_LINES
+            }),
+            is_active: true,
+            sort_order: idx + 1
+          }));
+          await SupabaseClient.upsert("khatmat", khatmaRows, "id");
+
+          const uniquePhones = new Map();
+          state.members.forEach((m) => {
+            const cleanPhone = this.normalizePhone(m.phone);
+            if (!cleanPhone) return;
+            if (!uniquePhones.has(cleanPhone)) {
+              uniquePhones.set(cleanPhone, {
+                id: `sub_${cleanPhone}`,
+                phone: cleanPhone,
+                full_name: m.name,
+                notes: JSON.stringify({
+                  khatmaId: m.khatmaId,
+                  slotNumber: m.slotNumber,
+                  baseJuz: m.baseJuz,
+                  memberId: m.id
+                }),
+                is_active: true
+              });
+            }
+          });
+
+          const subscriberRows = Array.from(uniquePhones.values());
+          if (subscriberRows.length > 0) {
+            await SupabaseClient.upsert("subscribers", subscriberRows, "phone");
+          }
+
+          const partRows = [];
+          state.members.forEach((m) => {
+            const khatmaIdText = `khatma-${m.khatmaId}`;
+            const weeksWithData = Object.keys(state.progressByWeek || {});
+            const activeWeeks = weeksWithData.length > 0 ? weeksWithData : [String(state.currentWeek)];
+
+            activeWeeks.forEach((wk) => {
+              const weekNum = Number(wk);
+              const juzNum = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              const prog = this.getMemberProgress(state, weekNum, m.id);
+              const notifiedStatus = prog.completed
+                ? "تمت القراءة"
+                : prog.acknowledged
+                  ? "علم بالتبليغ"
+                  : "لم يُبلّغ";
+              const readStatus = prog.completed ? "تمت القراءة" : "لم تُقرأ";
+
+              partRows.push({
+                id: `part_w${weekNum}_k${m.khatmaId}_s${m.slotNumber}`,
+                khatma_id: khatmaIdText,
+                part_number: juzNum,
+                subscriber_id: `sub_${this.normalizePhone(m.phone)}`,
+                subscriber_phone: this.normalizePhone(m.phone),
+                subscriber_name: m.name,
+                notified_status: notifiedStatus,
+                read_status: readStatus,
+                updated_by: ADMIN_DISPLAY_NAME,
+                updated_at: new Date().toISOString()
+              });
+            });
+          });
+
+          if (partRows.length > 0) {
+            await SupabaseClient.upsert("khatma_parts", partRows, "id");
+          }
+
+          setSyncBadge("online", "متصل بـ Supabase");
+          return true;
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("offline", "حفظ محلي (بانتظار الاتصال)");
+          return false;
+        }
+      },
+
+      async syncMemberPhoneToSupabase(member, newPhone) {
+        const cleanPhone = this.normalizePhone(newPhone);
+        setSyncBadge("syncing", "جاري تحديث الهاتف في Supabase...");
+        try {
+          await SupabaseClient.upsert("subscribers", [{
+            id: `sub_${cleanPhone}`,
+            phone: cleanPhone,
+            full_name: member.name,
+            notes: JSON.stringify({
+              khatmaId: member.khatmaId,
+              slotNumber: member.slotNumber,
+              baseJuz: member.baseJuz,
+              memberId: member.id
+            }),
+            is_active: true
+          }], "phone");
+          setSyncBadge("online", "متصل بـ Supabase");
+          return true;
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("offline", "حفظ محلي مؤقت");
+          return false;
+        }
+      },
+
+      async syncProgressToSupabase(state, weekNumber, member) {
+        const cleanPhone = this.normalizePhone(member.phone);
+        const juzNum = this.calculateJuzForWeek(member.baseJuz, weekNumber);
+        const prog = this.getMemberProgress(state, weekNumber, member.id);
+        const notifiedStatus = prog.completed
+          ? "تمت القراءة"
+          : prog.acknowledged
+            ? "علم بالتبليغ"
+            : "لم يُبلّغ";
+        const readStatus = prog.completed ? "تمت القراءة" : "لم تُقرأ";
+
+        setSyncBadge("syncing", "جاري حفظ الحالة في Supabase...");
+        try {
+          await SupabaseClient.upsert("khatma_parts", [{
+            id: `part_w${weekNumber}_k${member.khatmaId}_s${member.slotNumber}`,
+            khatma_id: `khatma-${member.khatmaId}`,
+            part_number: juzNum,
+            subscriber_id: `sub_${cleanPhone}`,
+            subscriber_phone: cleanPhone,
+            subscriber_name: member.name,
+            notified_status: notifiedStatus,
+            read_status: readStatus,
+            updated_by: ADMIN_DISPLAY_NAME,
+            updated_at: new Date().toISOString()
+          }], "id");
+          setSyncBadge("online", "متصل بـ Supabase");
+          return true;
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("offline", "حفظ محلي مؤقت");
+          return false;
+        }
+      },
+
+      async syncMessageToSupabase(msgObj) {
+        setSyncBadge("syncing", "جاري إرسال الرسالة إلى Supabase...");
+        try {
+          const payloadText = JSON.stringify({
+            senderType: msgObj.senderType,
+            senderName: msgObj.senderName,
+            targetName: msgObj.targetName || "",
+            weekNumber: msgObj.weekNumber,
+            text: msgObj.text,
+            replyText: msgObj.replyText || "",
+            createdAtLabel: msgObj.createdAt
+          });
+
+          await SupabaseClient.upsert("direct_messages", [{
+            khatma_id: "khatma-1",
+            sender_name: msgObj.senderName || ADMIN_DISPLAY_NAME,
+            recipient_phone: this.normalizePhone(msgObj.senderPhone),
+            recipient_name: msgObj.targetName || msgObj.senderName || "مشترك",
+            message_text: payloadText,
+            is_read: Boolean(msgObj.replyText)
+          }]);
+          setSyncBadge("online", "متصل بـ Supabase");
+          return true;
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("offline", "حفظ محلي مؤقت");
+          return false;
+        }
+      },
+
+      async pullStateFromSupabase(currentLocal) {
+        setSyncBadge("syncing", "جاري جلب البيانات من Supabase...");
+        try {
+          const [dbKhatmat, dbSubscribers, dbParts, dbMessages] = await Promise.all([
+            SupabaseClient.select("khatmat", "select=*&order=sort_order.asc"),
+            SupabaseClient.select("subscribers", "select=*"),
+            SupabaseClient.select("khatma_parts", "select=*"),
+            SupabaseClient.select("direct_messages", "select=*&order=created_at.desc")
+          ]);
+
+          if (!Array.isArray(dbKhatmat) || dbKhatmat.length === 0) {
+            await this.pushFullStateToSupabase(currentLocal);
+            return currentLocal;
+          }
+
+          let currentWeek = currentLocal.currentWeek;
+          let templateConfig = currentLocal.templateConfig || {
+            preambleLines: [...DEFAULT_PREAMBLE_LINES],
+            postambleLines: [...DEFAULT_POSTAMBLE_LINES]
+          };
+
+          const firstKhatma = dbKhatmat[0];
+          if (firstKhatma && firstKhatma.week_label) {
+            try {
+              const meta = JSON.parse(firstKhatma.week_label);
+              if (meta && typeof meta === "object") {
+                if (Number.isInteger(meta.currentWeek)) currentWeek = meta.currentWeek;
+                if (Array.isArray(meta.preambleLines)) templateConfig.preambleLines = meta.preambleLines;
+                if (Array.isArray(meta.postambleLines)) templateConfig.postambleLines = meta.postambleLines;
+              }
+            } catch (e) {}
+          }
+
+          const khatmas = dbKhatmat.map((row, index) => {
+            const numMatch = String(row.id || "").match(/(\d+)$/);
+            const id = numMatch ? Number(numMatch[1]) : index + 1;
+            return { id, title: row.title || `الختمة ${id}` };
+          });
+
+          const members = [...currentLocal.members];
+          if (Array.isArray(dbSubscribers) && dbSubscribers.length > 0) {
+            dbSubscribers.forEach((sub) => {
+              const cleanPhone = this.normalizePhone(sub.phone);
+              if (!cleanPhone) return;
+              let meta = null;
+              try {
+                meta = sub.notes ? JSON.parse(sub.notes) : null;
+              } catch (e) {}
+
+              if (meta && meta.memberId) {
+                const found = members.find((m) => m.id === meta.memberId);
+                if (found) {
+                  found.phone = cleanPhone;
+                  found.name = sub.full_name || found.name;
+                }
+              } else {
+                members.forEach((m) => {
+                  if (m.name && sub.full_name && m.name.trim() === sub.full_name.trim()) {
+                    m.phone = cleanPhone;
+                  }
+                });
+              }
+            });
+          }
+
+          const progressByWeek = { ...(currentLocal.progressByWeek || {}) };
+          if (Array.isArray(dbParts)) {
+            dbParts.forEach((part) => {
+              const idMatch = String(part.id || "").match(/^part_w(-?\d+)_k(\d+)_s(\d+)$/);
+              if (!idMatch) return;
+              const wk = idMatch[1];
+              const kId = Number(idMatch[2]);
+              const slotNum = Number(idMatch[3]);
+              const member = members.find(
+                (m) => Number(m.khatmaId) === kId && Number(m.slotNumber) === slotNum
+              );
+              if (!member) return;
+
+              if (!progressByWeek[wk]) progressByWeek[wk] = {};
+              const completed = part.read_status === "تمت القراءة" || part.notified_status === "تمت القراءة";
+              const acknowledged = completed || part.notified_status === "علم بالتبليغ" || part.notified_status === "تم التبليغ";
+              progressByWeek[wk][member.id] = { acknowledged, completed };
+            });
+          }
+
+          const parsedMessages = [];
+          if (Array.isArray(dbMessages)) {
+            dbMessages.forEach((row) => {
+              let parsedPayload = null;
+              try {
+                parsedPayload = JSON.parse(row.message_text || "");
+              } catch (e) {}
+
+              if (parsedPayload && typeof parsedPayload === "object" && parsedPayload.text) {
+                parsedMessages.push({
+                  id: row.id,
+                  weekNumber: Number.isInteger(parsedPayload.weekNumber) ? parsedPayload.weekNumber : currentWeek,
+                  senderType: parsedPayload.senderType || "subscriber",
+                  senderName: parsedPayload.senderName || row.sender_name || "مشترك",
+                  targetName: parsedPayload.targetName || row.recipient_name || "",
+                  senderPhone: this.normalizePhone(row.recipient_phone),
+                  text: parsedPayload.text,
+                  replyText: parsedPayload.replyText || "",
+                  createdAt: parsedPayload.createdAtLabel || new Date(row.created_at || Date.now()).toLocaleString("ar-IQ")
+                });
+              } else if (row.message_text) {
+                parsedMessages.push({
+                  id: row.id,
+                  weekNumber: currentWeek,
+                  senderType: row.sender_name === "الإدارة" || row.sender_name === ADMIN_DISPLAY_NAME ? "admin" : "subscriber",
+                  senderName: row.sender_name || "مشترك",
+                  targetName: row.recipient_name || "",
+                  senderPhone: this.normalizePhone(row.recipient_phone),
+                  text: row.message_text,
+                  replyText: "",
+                  createdAt: new Date(row.created_at || Date.now()).toLocaleString("ar-IQ")
+                });
+              }
+            });
+          }
+
+          const merged = normalizeLoadedState({
+            currentWeek,
+            khatmas,
+            members,
+            progressByWeek,
+            messages: parsedMessages.length > 0 ? parsedMessages : currentLocal.messages,
+            templateConfig
+          });
+
+          this.saveLocalState(merged);
+          setSyncBadge("online", "متصل بـ Supabase");
+          return merged;
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("offline", "وضع محلي (تعذر الاتصال بـ Supabase)");
+          return currentLocal;
+        }
       },
 
       calculateJuzForWeek(baseJuz, weekNumber) {
@@ -1376,6 +1770,7 @@
           if (m.id === memberId || m.name.replace(/\s+/g, " ").trim() === targetNameKey) {
             m.phone = cleanPhone;
             updatedCount++;
+            this.syncMemberPhoneToSupabase(m, cleanPhone);
           }
         });
 
@@ -1408,21 +1803,28 @@
         }
 
         this.saveState(state);
+        const memberObj = state.members.find((m) => m.id === memberId);
+        if (memberObj) {
+          this.syncProgressToSupabase(state, weekNumber, memberObj);
+        }
       },
 
       addMessage(state, payload) {
-        state.messages.unshift({
+        const msgObj = {
           id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           weekNumber: Number(state.currentWeek),
           senderType: payload.senderType || "subscriber",
-          senderName: payload.senderName,
+          senderName: payload.senderName || ADMIN_DISPLAY_NAME,
           targetName: payload.targetName || "",
           senderPhone: this.normalizePhone(payload.senderPhone),
           text: payload.text,
           replyText: "",
           createdAt: new Date().toLocaleString("ar-IQ")
-        });
+        };
+        state.messages.unshift(msgObj);
         this.saveState(state);
+        this.syncMessageToSupabase(msgObj);
+        return msgObj;
       },
 
       replyToMessage(state, messageId, replyText) {
@@ -1430,6 +1832,7 @@
         if (!item) return false;
         item.replyText = String(replyText || "").trim();
         this.saveState(state);
+        this.syncMessageToSupabase(item);
         return true;
       },
 
@@ -1755,12 +2158,12 @@
         }
 
         this.saveState(state);
+        this.pushFullStateToSupabase(state);
         return { ok: true, count: state.members.length };
       }
     };
 
-    /* ==================== حالة الواجهة ==================== */
-    let appState = KhatmaDataLayer.loadState();
+    let appState = KhatmaDataLayer.loadLocalState();
     let isAdminAuthenticated = false;
     let activeSubscriberPhone = localStorage.getItem(SAVED_PHONE_KEY) || "";
     let activeReportType = null;
@@ -1809,6 +2212,7 @@
     function changeWeek(delta) {
       appState.currentWeek = Number(appState.currentWeek) + Number(delta);
       KhatmaDataLayer.saveState(appState);
+      KhatmaDataLayer.pushFullStateToSupabase(appState);
       renderAll();
     }
 
@@ -1819,7 +2223,6 @@
       );
     }
 
-    /* ==================== منطق قسم المشترك ==================== */
     function handleSubscriberLogin() {
       const input = document.getElementById("subscriberPhoneInput");
       const msgBox = document.getElementById("subscriberMessage");
@@ -2089,12 +2492,12 @@
           const isAdminDirect = m.senderType === "admin";
           const mainClass = isAdminDirect ? "chat-msg-admin" : "chat-msg-sub";
           const headerLabel = isAdminDirect
-            ? `رسالة من الإدارة • ${escapeHtml(m.createdAt)}`
+            ? `رسالة من الإدارة (${ADMIN_DISPLAY_NAME}) • ${escapeHtml(m.createdAt)}`
             : `${escapeHtml(m.senderName)} • ${escapeHtml(m.createdAt)}`;
 
           const replyHtml = !isAdminDirect && m.replyText
             ? `<div class="chat-msg chat-msg-admin" style="margin-top: 6px; margin-bottom: 0;">
-                 <div class="chat-meta">رد الإدارة</div>
+                 <div class="chat-meta">رد الإدارة (${ADMIN_DISPLAY_NAME})</div>
                  <div>${escapeHtml(m.replyText)}</div>
                </div>`
             : "";
@@ -2202,7 +2605,6 @@
       renderSubscriberChatThread();
     }
 
-    /* ==================== منطق قسم المدير ==================== */
     function handleAdminLogin() {
       const code = document.getElementById("adminCodeInput").value.trim();
       const msgBox = document.getElementById("adminLoginMessage");
@@ -2347,7 +2749,7 @@
         return;
       }
 
-      feedbackEl.innerHTML = `<div class="alert alert-info">تم تحديث رقم هاتف (${escapeHtml(res.name)}) إلى (${escapeHtml(res.phone)}) في (${res.updatedCount}) موضع.</div>`;
+      feedbackEl.innerHTML = `<div class="alert alert-info">تم تحديث رقم هاتف (${escapeHtml(res.name)}) إلى (${escapeHtml(res.phone)}) في (${res.updatedCount}) موضع ومزامنته مع Supabase.</div>`;
       renderAdminMembersList();
       renderSubscriberSection();
     }
@@ -2371,7 +2773,7 @@
 
       KhatmaDataLayer.addMessage(appState, {
         senderType: "admin",
-        senderName: "الإدارة",
+        senderName: ADMIN_DISPLAY_NAME,
         targetName: member.name,
         senderPhone: member.phone,
         text
@@ -2511,7 +2913,7 @@
         .map((m) => {
           const isAdminDirect = m.senderType === "admin";
           const titleText = isAdminDirect
-            ? `رسالة من الإدارة إلى (${escapeHtml(m.targetName || "مشترك")}) — هاتف: ${escapeHtml(m.senderPhone)}`
+            ? `رسالة من الإدارة (${ADMIN_DISPLAY_NAME}) إلى (${escapeHtml(m.targetName || "مشترك")}) — هاتف: ${escapeHtml(m.senderPhone)}`
             : `${escapeHtml(m.senderName)} (${escapeHtml(m.senderPhone)})`;
 
           const replySection = !isAdminDirect
@@ -2528,7 +2930,7 @@
                    حفظ الرد
                  </button>
                </div>`
-            : `<div class="member-meta" style="margin: 0; font-size: 14px;">مرسلة مباشرة من الإدارة</div>`;
+            : `<div class="member-meta" style="margin: 0; font-size: 14px;">مرسلة مباشرة من الإدارة (${ADMIN_DISPLAY_NAME})</div>`;
 
           return `
             <div class="member-row">
@@ -2544,7 +2946,6 @@
         .join("");
     }
 
-    /* ==================== قائمة الختمات وواتساب والنسخ الاحتياطي ==================== */
     function loadDigestIntoEditor() {
       const box = document.getElementById("whatsappMessageBox");
       if (box) {
@@ -2562,7 +2963,7 @@
       }
       loadDigestIntoEditor();
       renderStatusBoardsAndReport();
-      msgBox.innerHTML = `<div class="alert alert-info">تم حفظ النص والتعديلات كقالب دائم للأسابيع القادمة مع تحديث التوزيع.</div>`;
+      msgBox.innerHTML = `<div class="alert alert-info">تم حفظ النص والتعديلات كقالب دائم للأسابيع القادمة مع مزامنة Supabase.</div>`;
       renderAdminMembersList();
       renderSubscriberSection();
     }
@@ -2635,27 +3036,10 @@
             msgBox.innerHTML = `<div class="alert alert-error">ملف النسخة الاحتياطية غير صالح.</div>`;
             return;
           }
-          parsed.currentWeek = Number.isInteger(parsed.currentWeek) ? parsed.currentWeek : 0;
-          parsed.progressByWeek = parsed.progressByWeek && typeof parsed.progressByWeek === "object"
-            ? parsed.progressByWeek
-            : {};
-          parsed.messages = Array.isArray(parsed.messages) ? parsed.messages : [];
-          parsed.templateConfig = parsed.templateConfig && typeof parsed.templateConfig === "object"
-            ? {
-                preambleLines: Array.isArray(parsed.templateConfig.preambleLines)
-                  ? parsed.templateConfig.preambleLines
-                  : [...DEFAULT_PREAMBLE_LINES],
-                postambleLines: Array.isArray(parsed.templateConfig.postambleLines)
-                  ? parsed.templateConfig.postambleLines
-                  : [...DEFAULT_POSTAMBLE_LINES]
-              }
-            : {
-                preambleLines: [...DEFAULT_PREAMBLE_LINES],
-                postambleLines: [...DEFAULT_POSTAMBLE_LINES]
-              };
-          appState = parsed;
+          appState = normalizeLoadedState(parsed);
           KhatmaDataLayer.saveState(appState);
-          msgBox.innerHTML = `<div class="alert alert-info">تم استيراد النسخة الاحتياطية بنجاح.</div>`;
+          KhatmaDataLayer.pushFullStateToSupabase(appState);
+          msgBox.innerHTML = `<div class="alert alert-info">تم استيراد النسخة الاحتياطية ومزامنتها مع Supabase بنجاح.</div>`;
           renderAll();
         } catch (err) {
           msgBox.innerHTML = `<div class="alert alert-error">تعذر قراءة ملف النسخة الاحتياطية.</div>`;
@@ -2669,6 +3053,7 @@
       if (!confirmed) return;
       appState = KhatmaDataLayer.resetToSeed();
       activeReportType = null;
+      KhatmaDataLayer.pushFullStateToSupabase(appState);
       document.getElementById("backupActionMessage").innerHTML =
         `<div class="alert alert-info">تمت إعادة الضبط إلى القائمة الأصلية بنجاح.</div>`;
       renderAll();
@@ -2692,6 +3077,11 @@
 
     initAudioListeners();
     renderAll();
+
+    KhatmaDataLayer.pullStateFromSupabase(appState).then((synced) => {
+      appState = synced;
+      renderAll();
+    });
   </script>
 </body>
 </html>
