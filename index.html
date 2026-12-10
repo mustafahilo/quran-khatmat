@@ -1,0 +1,2697 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الختمات القرآنية المباركة</title>
+  <style>
+    :root {
+      --green-dark: #1b4332;
+      --green-mid: #2d6a4f;
+      --green-soft: #e6f4ec;
+      --green-border: #257a4b;
+      --ivory: #faf8f2;
+      --white: #ffffff;
+      --gold: #b08d57;
+      --gold-soft: #f6f1e5;
+      --amber: #9a5b00;
+      --amber-soft: #fff6e0;
+      --amber-border: #d99b26;
+      --blue: #164e87;
+      --blue-soft: #e7f1fc;
+      --blue-border: #2b75c4;
+      --text-main: #1f2924;
+      --text-muted: #526059;
+      --border: #d8e0da;
+      --danger: #8b2635;
+      --danger-soft: #fdf2f4;
+      --success: #1f5e3b;
+      --success-soft: #e6f4ec;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--ivory);
+      color: var(--text-main);
+      font-family: "Tahoma", "Segoe UI", "Arial", sans-serif;
+      font-size: 19px;
+      line-height: 1.65;
+    }
+
+    .app-container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 16px 16px 48px;
+    }
+
+    .header {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-bottom: 4px solid var(--gold);
+      border-radius: var(--radius);
+      padding: 18px 20px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mushaf-icon {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    .header-credit {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green-mid);
+      align-self: flex-end;
+      padding-top: 6px;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .nav-tab {
+      background-color: var(--white);
+      color: var(--green-dark);
+      border: 2px solid var(--green-mid);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 58px;
+    }
+
+    .nav-tab.active {
+      background-color: var(--green-dark);
+      color: var(--white);
+      border-color: var(--green-dark);
+    }
+
+    .week-bar {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .week-info {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .week-date {
+      font-size: 16px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .week-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 18px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background-color: var(--white);
+      color: var(--text-main);
+      font-family: inherit;
+    }
+
+    input.phone-edit-input {
+      width: auto;
+      min-width: 190px;
+      padding: 8px 12px;
+      font-size: 16px;
+      min-height: 40px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--green-mid);
+    }
+
+    textarea.editable-list {
+      min-height: 360px;
+      resize: vertical;
+      line-height: 1.8;
+      font-size: 18px;
+      background-color: #fcfbf7;
+    }
+
+    textarea.chat-input {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.7;
+      font-size: 17px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 15px;
+      font-size: 17px;
+      font-weight: 700;
+      border-radius: 11px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      min-height: 48px;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.62;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--green-mid);
+      color: var(--white);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--green-dark);
+    }
+
+    .btn-gold {
+      background-color: var(--gold-soft);
+      color: var(--green-dark);
+      border-color: var(--gold);
+    }
+
+    .btn-blue {
+      background-color: var(--blue-soft);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    .btn-amber {
+      background-color: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .btn-outline {
+      background-color: var(--white);
+      color: var(--green-dark);
+      border-color: var(--green-mid);
+    }
+
+    .btn-danger {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 15px;
+    }
+
+    /* لوحات الحالة الثلاث الملوّنة */
+    .status-boards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .status-boards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .status-board {
+      border-radius: 14px;
+      padding: 16px;
+      border: 2px solid;
+      text-align: right;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .status-board:hover {
+      transform: translateY(-2px);
+    }
+
+    .board-unack {
+      background-color: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .board-completed {
+      background-color: var(--blue-soft);
+      border-color: var(--blue-border);
+      color: var(--blue);
+    }
+
+    .board-khatmat-done {
+      background-color: var(--green-soft);
+      border-color: var(--green-border);
+      color: var(--success);
+    }
+
+    .status-board.selected-board {
+      box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.22);
+    }
+
+    .board-label {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .board-count {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .board-hint {
+      font-size: 14px;
+      margin-top: 6px;
+      opacity: 0.9;
+      font-weight: 700;
+    }
+
+    .report-panel {
+      margin-top: 16px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background-color: #fcfbf7;
+    }
+
+    .report-list-box {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      white-space: pre-line;
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    /* واجهة المشترك */
+    .subscriber-welcome-card {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .khatma-message-banner {
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 14px 0 18px;
+      white-space: pre-line;
+      font-size: 17px;
+      line-height: 1.8;
+      color: var(--text-main);
+    }
+
+    .subscriber-unified-card {
+      background-color: var(--green-soft);
+      border: 2px solid var(--green-mid);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 12px;
+    }
+
+    .top-confirmation-banner {
+      background-color: var(--white);
+      border: 2px solid var(--green-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .assigned-juz-item {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .assigned-khatma-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .juz-highlight {
+      display: inline-block;
+      background-color: var(--green-dark);
+      color: var(--white);
+      padding: 4px 16px;
+      border-radius: 999px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .subscriber-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .subscriber-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-large {
+      min-height: 58px;
+      font-size: 20px;
+    }
+
+    .reader-box-card {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .embedded-juz-panel {
+      margin-top: 14px;
+      border: 2px solid var(--green-mid);
+      border-radius: 12px;
+      padding: 16px;
+      background-color: var(--ivory);
+    }
+
+    .quran-verses-box {
+      max-height: 390px;
+      overflow-y: auto;
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 10px;
+      font-size: 22px;
+      line-height: 2.15;
+      color: var(--text-main);
+      text-align: justify;
+    }
+
+    .ayah-badge {
+      display: inline-block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green-dark);
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 0 8px;
+      margin: 0 4px;
+      line-height: 1.5;
+    }
+
+    .audio-bottom-bar {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background-color: var(--white);
+      border: 1px solid var(--border);
+    }
+
+    .audio-controls-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .audio-bottom-bar audio {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .chat-box-card {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .chat-thread {
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background-color: var(--ivory);
+      margin-bottom: 12px;
+    }
+
+    .chat-msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .chat-msg-sub {
+      background-color: var(--blue-soft);
+      color: var(--text-main);
+      border: 1px solid var(--blue-border);
+    }
+
+    .chat-msg-admin {
+      background-color: var(--green-soft);
+      color: var(--text-main);
+      border: 1px solid var(--green-border);
+    }
+
+    .chat-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .status-ack {
+      background-color: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .status-done {
+      background-color: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+    }
+
+    .status-none {
+      background-color: var(--gold-soft);
+      color: var(--text-muted);
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-top: 12px;
+      font-weight: 700;
+    }
+
+    .alert-error {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .alert-info {
+      background-color: var(--green-soft);
+      color: var(--green-dark);
+      border: 1px solid var(--green-mid);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      body {
+        font-size: 18px;
+      }
+      .brand-title {
+        font-size: 22px;
+      }
+    }
+
+    .member-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background-color: var(--ivory);
+    }
+
+    .member-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .member-meta {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .phone-edit-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .app-footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- الترويسة وشعار المصحف البسيط -->
+    <header class="header">
+      <div class="brand">
+        <svg class="mushaf-icon" viewBox="0 0 64 64" aria-label="شعار المصحف">
+          <rect x="6" y="10" width="52" height="44" rx="6" fill="#ffffff" stroke="#1b4332" stroke-width="3" />
+          <line x1="32" y1="10" x2="32" y2="54" stroke="#b08d57" stroke-width="2.5" />
+          <line x1="14" y1="22" x2="26" y2="22" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="14" y1="31" x2="26" y2="31" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="14" y1="40" x2="24" y2="40" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="38" y1="22" x2="50" y2="22" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="38" y1="31" x2="50" y2="31" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="38" y1="40" x2="48" y2="40" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        <div>
+          <h1 class="brand-title">الختمات القرآنية المباركة</h1>
+          <p class="brand-subtitle">متابعة أسبوعية ميسّرة للختمات القرآنية المباركة</p>
+        </div>
+      </div>
+      <div class="header-credit">تصميم وتطوير: د. مصطفى حلو علي</div>
+    </header>
+
+    <!-- التبديل بين قسم المشترك وقسم المدير -->
+    <nav class="nav-tabs" aria-label="الأقسام الرئيسية">
+      <button id="tabSubscriberBtn" class="nav-tab active" type="button" onclick="switchView('subscriber')">
+        قسم المشترك
+      </button>
+      <button id="tabAdminBtn" class="nav-tab" type="button" onclick="switchView('admin')">
+        قسم المدير
+      </button>
+    </nav>
+
+    <!-- شريط التنقل بين الأسابيع -->
+    <section class="week-bar" aria-label="التنقل بين الأسابيع">
+      <div>
+        <div id="weekLabel" class="week-info">الأسبوع 0</div>
+        <div id="weekDateLabel" class="week-date">يوم الخميس 10/12/2026</div>
+      </div>
+      <div class="week-controls">
+        <button class="btn btn-outline btn-sm" type="button" onclick="changeWeek(-1)">الأسبوع السابق</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="changeWeek(1)">الأسبوع القادم</button>
+      </div>
+    </section>
+
+    <!-- ==================== قسم المشترك ==================== -->
+    <main id="subscriberView">
+      <!-- بطاقة الدخول برقم الهاتف (تختفي بعد الدخول الناجح) -->
+      <div id="subscriberLoginCard" class="card">
+        <h2 class="card-title">الدخول برقم الهاتف</h2>
+        <label for="subscriberPhoneInput">أدخل رقم هاتفك المسجل</label>
+        <div class="actions-row">
+          <input
+            id="subscriberPhoneInput"
+            type="tel"
+            inputmode="tel"
+            placeholder="مثال: 07700000001"
+            autocomplete="tel"
+          />
+          <button class="btn btn-primary btn-large" type="button" onclick="handleSubscriberLogin()">
+            عرض أجزائي
+          </button>
+        </div>
+        <div id="subscriberMessage"></div>
+      </div>
+
+      <!-- واجهة المشترك بعد الدخول -->
+      <div id="subscriberCard" class="hidden">
+        <div class="subscriber-welcome-card">
+          <div class="member-row-head">
+            <h2 class="card-title" style="margin: 0;">مرحباً بك: <span id="subName"></span></h2>
+            <button class="btn btn-outline btn-sm" type="button" onclick="clearSavedSubscriberPhone()">
+              تغيير رقم الهاتف
+            </button>
+          </div>
+
+          <!-- نص الختمات كما كتبه أو عدّله المدير -->
+          <div id="subscriberKhatmaTextBox" class="khatma-message-banner"></div>
+
+          <!-- بطاقة واحدة تجمع كل الأجزاء المطلوبة للمشترك بدون رقم الموضع -->
+          <div class="subscriber-unified-card">
+            <div id="topConfirmationBanner" class="top-confirmation-banner hidden"></div>
+
+            <h3 class="card-title" style="margin-bottom: 12px;">الأجزاء المطلوبة لك لهذا الأسبوع</h3>
+            <div id="subscriberAssignmentsList"></div>
+
+            <div id="subscriberStatusBadges" class="actions-row" style="margin-top: 10px;"></div>
+
+            <div class="subscriber-actions">
+              <button
+                id="btnAcknowledgeAll"
+                class="btn btn-amber btn-large"
+                type="button"
+                onclick="confirmAllSubscriberAssignments('acknowledged')"
+              >
+                علمت بالتبليغ
+              </button>
+              <button
+                id="btnCompleteAll"
+                class="btn btn-blue btn-large"
+                type="button"
+                onclick="confirmAllSubscriberAssignments('completed')"
+              >
+                تمت القراءة
+              </button>
+            </div>
+          </div>
+
+          <!-- قراءة الجزء من الموبايل مع استماع مدمج أسفل القراءة -->
+          <div class="reader-box-card">
+            <h3 class="card-title" style="margin-bottom: 10px;">قراءة الجزء</h3>
+            <div id="readerActionButtons" class="actions-row"></div>
+
+            <div id="embeddedJuzPanel" class="embedded-juz-panel hidden">
+              <div class="member-row-head">
+                <strong id="embeddedJuzTitle" style="font-size: 20px; color: var(--green-dark);"></strong>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeEmbeddedJuzPanel()">
+                  إغلاق نافذة الجزء
+                </button>
+              </div>
+              <div id="embeddedJuzStatus" style="margin-top: 8px; font-size: 16px; color: var(--text-muted);"></div>
+              <div id="quranVersesBox" class="quran-verses-box"></div>
+
+              <div class="audio-bottom-bar">
+                <strong style="color: var(--green-dark);">الاستماع إلى الجزء داخل نفس الصفحة</strong>
+                <div id="embeddedAudioSourceLabel" style="font-size: 15px; color: var(--text-muted); margin-top: 4px;">
+                  تلاوة الشيخ عبد الباسط عبد الصمد (مرتل)
+                </div>
+                <div class="audio-controls-row">
+                  <button id="playStopJuzAudioBtn" type="button" class="btn btn-primary btn-sm" onclick="togglePlayJuzAudio()">
+                    تشغيل تلاوة الجزء
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="playAdjacentAyah(-1)">
+                    الآية السابقة
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="playAdjacentAyah(1)">
+                    الآية التالية
+                  </button>
+                </div>
+                <div id="nowPlayingAyahInfo" style="margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--green-dark);"></div>
+                <audio id="embeddedJuzAudioPlayer" controls preload="none"></audio>
+              </div>
+            </div>
+          </div>
+
+          <!-- التواصل مع الإدارة -->
+          <div class="chat-box-card">
+            <h3 class="card-title" style="margin-bottom: 8px;">التواصل مع الإدارة</h3>
+            <p style="margin: 0 0 10px; color: var(--text-muted); font-size: 16px;">
+              أرسل ملاحظة أو استفساراً للإدارة بخصوص أجزائك هذا الأسبوع، وستظهر رسائلك ورسائل الإدارة هنا.
+            </p>
+            <div id="subscriberChatThread" class="chat-thread"></div>
+            <label for="subscriberChatInput">اكتب رسالتك للإدارة</label>
+            <textarea
+              id="subscriberChatInput"
+              class="chat-input"
+              placeholder="مثال: أرجو العلم أنني سأُتم الجزء مساء اليوم إن شاء الله..."
+            ></textarea>
+            <div class="actions-row" style="margin-top: 10px;">
+              <button type="button" class="btn btn-primary" onclick="sendSubscriberMessageToAdmin()">
+                إرسال الرسالة للإدارة
+              </button>
+            </div>
+            <div id="subscriberChatFeedback"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== قسم المدير ==================== -->
+    <section id="adminView" class="hidden">
+      <div id="adminLoginCard" class="card">
+        <h2 class="card-title">دخول المدير</h2>
+        <p style="margin-top: 0; color: var(--text-muted);">
+          المدير: <strong>أبو تقى</strong>
+        </p>
+        <div class="grid-2">
+          <div>
+            <label for="adminCodeInput">رمز الدخول</label>
+            <input id="adminCodeInput" type="password" placeholder="أدخل رمز الدخول" autocomplete="current-password" />
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button class="btn btn-primary" style="width: 100%;" type="button" onclick="handleAdminLogin()">
+              دخول المدير
+            </button>
+          </div>
+        </div>
+        <div id="adminLoginMessage"></div>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <!-- أولاً: قائمة الختمات وتبليغ واتساب الأسبوعي -->
+        <div class="card">
+          <div class="member-row-head">
+            <h2 class="card-title" style="margin: 0;">قائمة الختمات وتبليغ واتساب الأسبوعي</h2>
+            <button class="btn btn-outline btn-sm" type="button" onclick="handleAdminLogout()">خروج من المدير</button>
+          </div>
+          <p style="margin: 0 0 10px; color: var(--text-muted); font-size: 17px;">
+            عدّل المقدمة أو الخاتمة (إضافة أو اختصار) أو الأسماء والشواغر ثم اضغط <strong>حفظ النص والتعديلات</strong> ليبقى قالب المقدمة والخاتمة والأسماء دائماً في الأسابيع القادمة مع تحديث التاريخ والأجزاء تلقائياً.
+          </p>
+
+          <textarea
+            id="whatsappMessageBox"
+            class="editable-list"
+            aria-label="قائمة الختمات وتبليغ واتساب"
+          ></textarea>
+
+          <div class="actions-row" style="margin-top: 12px;">
+            <button class="btn btn-primary" type="button" onclick="saveChangesFromListText()">
+              حفظ النص والتعديلات
+            </button>
+            <button class="btn btn-gold" type="button" onclick="copyWhatsappText()">
+              نسخ الكتابة للواتساب
+            </button>
+            <button class="btn btn-outline" type="button" onclick="shareToWhatsapp()">
+              إرسال مباشرة إلى واتساب
+            </button>
+          </div>
+          <div id="whatsappActionMessage"></div>
+        </div>
+
+        <!-- ثانياً: لوحات المتابعة والتقارير التفاعلية -->
+        <div class="card">
+          <h2 class="card-title">لوحات المتابعة والتقارير</h2>
+
+          <div style="max-width: 340px; margin-top: 8px;">
+            <label for="reportKhatmaSelect">نطاق التقرير والمتابعة</label>
+            <select id="reportKhatmaSelect" onchange="onReportScopeChange()">
+              <option value="all">كل الختمات الخمس</option>
+              <option value="1">الختمة الأولى</option>
+              <option value="2">الختمة الثانية</option>
+              <option value="3">الختمة الثالثة</option>
+              <option value="4">الختمة الرابعة</option>
+              <option value="5">الختمة الخامسة</option>
+            </select>
+          </div>
+
+          <div class="status-boards-grid">
+            <button
+              id="boardUnackBtn"
+              type="button"
+              class="status-board board-unack"
+              onclick="selectStatusBoard('unacknowledged')"
+            >
+              <div class="board-label">⏳ لم يؤكد العلم</div>
+              <div id="boardUnackCount" class="board-count">0</div>
+              <div class="board-hint">اضغط لعرض تقرير الذين لم يُعلموا</div>
+            </button>
+
+            <button
+              id="boardCompletedBtn"
+              type="button"
+              class="status-board board-completed"
+              onclick="selectStatusBoard('completed')"
+            >
+              <div class="board-label">📘 تمت القراءة</div>
+              <div id="boardCompletedCount" class="board-count">0</div>
+              <div class="board-hint">اضغط لعرض تقرير المتممين للقراءة</div>
+            </button>
+
+            <button
+              id="boardKhatmatDoneBtn"
+              type="button"
+              class="status-board board-khatmat-done"
+              onclick="selectStatusBoard('completed_khatmat')"
+            >
+              <div class="board-label">✅ ختمة مكتملة</div>
+              <div id="boardKhatmatDoneCount" class="board-count">0 / 5</div>
+              <div class="board-hint">الختمات المكتملة بالكامل</div>
+            </button>
+          </div>
+
+          <div id="interactiveReportPanel" class="report-panel hidden">
+            <div class="member-row-head">
+              <strong id="reportPanelTitle" style="font-size: 20px; color: var(--green-dark);"></strong>
+              <div class="actions-row">
+                <button
+                  id="switchToUnreadReportBtn"
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  onclick="showUnreadReadersReport()"
+                >
+                  تقرير بمن لم يقرأ
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-gold btn-sm"
+                  onclick="copyCurrentReport()"
+                >
+                  نسخ التقرير
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  onclick="sendCurrentReportToWhatsapp()"
+                >
+                  إرسال إلى واتساب
+                </button>
+              </div>
+            </div>
+            <div id="reportPanelBody" class="report-list-box"></div>
+            <div id="reportPanelNotice"></div>
+          </div>
+        </div>
+
+        <!-- ثالثاً: البحث ومتابعة حالة المشتركين وتعديل رقم الهاتف والحالة وإرسال رسالة مباشرة (يظهر فقط عند البحث) -->
+        <div class="card">
+          <h2 class="card-title">البحث ومتابعة حالة المشتركين</h2>
+          <label for="searchMemberInput">بحث عن عضو بالاسم أو رقم الهاتف</label>
+          <input
+            id="searchMemberInput"
+            type="text"
+            placeholder="اكتب اسم العضو أو رقم هاتفه لعرض بطاقته وتعديلها أو مراسلته..."
+            oninput="renderAdminMembersList()"
+          />
+          <div id="memberEditFeedback"></div>
+          <div id="adminMembersList" style="margin-top: 14px;"></div>
+        </div>
+
+        <!-- رابعاً: رسائل التواصل مع المشتركين -->
+        <div class="card">
+          <h2 class="card-title">رسائل التواصل مع المشتركين (<span id="adminMessagesCount">0</span>)</h2>
+          <div id="adminMessagesList"></div>
+        </div>
+
+        <!-- خامساً: النسخ الاحتياطي والاستيراد وإعادة الضبط -->
+        <div class="card">
+          <h2 class="card-title">النسخ الاحتياطي والاستيراد وإعادة الضبط</h2>
+          <div class="actions-row">
+            <button class="btn btn-outline" type="button" onclick="exportBackupJson()">تصدير نسخة احتياطية</button>
+            <button class="btn btn-outline" type="button" onclick="triggerImportFile()">استيراد نسخة</button>
+            <button class="btn btn-danger" type="button" onclick="resetAllData()">إعادة الضبط</button>
+            <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
+          </div>
+          <div id="backupActionMessage"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      تصميم وتطوير: د. مصطفى حلو علي
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * طبقة البيانات المنفصلة (KhatmaDataLayer)
+     * جاهزة للترحيل لاحقاً إلى Supabase دون تغيير منطق الواجهة.
+     */
+    const STORAGE_KEY = "quran_khatmat_actual_v3";
+    const SAVED_PHONE_KEY = "quran_khatmat_subscriber_phone_v1";
+    const JUZ_CACHE_PREFIX = "quran_juz_text_v1_";
+    const FIXED_RECITER = "ar.abdulbasitmurattal";
+    const ADMIN_DEMO_CODE = "1111@1111";
+    const TOTAL_SLOTS = 30;
+    const BASE_THURSDAY_ISO = "2026-12-10";
+
+    const DEFAULT_PREAMBLE_LINES = [
+      `للهم صل على محمد وآل محمد`,
+      `💠اربع ختمات قرآنية ليلة الجمعة المباركة نيابة عن الامام الحجة بن الحسن عليهما السلام نهدي ثوابهما الى الرسول الكريم واهل بيته الطيبين الطاهرين والى  ارواح جميع العلماء الربانيين والمراجع العظام ولشفاء مرضى المسلمين وخاصة شيعة ومحبي أمير المؤمنين والى ارواح شهداء الاسلام منذ الصدر الاول الى يومنا هذا وبالخصوص شهداء الحشد الشعبي وارواح اموات اعضاء هذه المجموعة المباركة وارواح اموات المؤمنين والمؤمنات جميعا ومن لم يذكرهم ذاكر ومن وجب لهم حق علينا ونخص منهم اية الله العظمى الشهيد السيد علي الخامنائي والشهداء الذين استشهدوا معه وشهداء العدوان الأمريكي الظالم في العراق وايران ولبنان والحوثيين ومنهم المتوفين من أعضاء هذا التجمع المبارك`
+    ];
+
+    const DEFAULT_POSTAMBLE_LINES = [
+      `الاجزاء موزعة حسب التسلسل`,
+      `يرجى من كل الاخوة الاعزاء عندما يطلع على الجزء الخاص به ان يكتب تم`,
+      `ولا تنسو تسبيحة الزهراء عليها السلام تقبل الله اعمالكم`,
+      ``,
+      `🌷اللهم صل على محمد وال محمد وعجل فرجهم واهلك اعدائهم🌷`
+    ];
+
+    const ORIGINAL_KHATMAT_SEED = [
+      {
+        id: 1,
+        title: "الختمة الأولى",
+        slots: [
+          "الاخ صادق طرار",
+          "استاذ زهير الانصاري",
+          "السيد عزيز هاشم الجابري",
+          "الحاج ابو حوراء البهادلي",
+          "الاخ ابو ضياء البهادلي",
+          "الاخ ابو جلال الحيدري",
+          "الاخ محمد الحمراني",
+          "الحاج ابو حيدر العبادي",
+          "حجي حسن الانصاري",
+          "ابو تقى الخزرجي",
+          "الحاج ابو ماجد الساعدي",
+          "الحاج ابو عباس الساعدي",
+          "الاخ ابو عقيل العلياوي",
+          "الاخ ابو احمد الخميساوي",
+          "الاخ وسام ابو ليلى الزبيدي",
+          "الحاج ابو سارة البهادلي",
+          "استاذ محمد الزبيدي",
+          "د. الحاج ابو نور الساري",
+          "الاخ تحسين المحمداوي",
+          "السيد احمد فرج",
+          "الشيخ ابو مصطفى العبادي",
+          "السيد ابو نور البخاتي",
+          "حاج علي ابو الحسن التميمي",
+          "الاخ ابو ثائر الساعدي",
+          "السيد ابو رحمن البخاتي",
+          "شيخ ابو مصطفى الحيدري",
+          "الاخ ابو عمار الكعبي",
+          "الاخ مهدي مزهر ابو عمار",
+          "الاخ ابو ليث العلياوي",
+          "الحاج ابو احمد التميمي"
+        ]
+      },
+      {
+        id: 2,
+        title: "الختمة الثانية",
+        slots: [
+          "سعد حلو الخزرجي",
+          "ابو ابراهيم محمد حميد",
+          "استاذ رسول دفار",
+          "السيد محسن سعد البخاتي",
+          "الاخ محمد جاسم الربيعي",
+          "الاخ اكرم مزهر",
+          "الاستاذ علي محمود خلف",
+          "يحيى حلو الخزرجي",
+          "عباس حلو الخزرجي",
+          "الاخ عقيل ابو تراب",
+          "الاخ ابو ابراهيم محمد",
+          "السيد اياد الهاشمي",
+          "الاخ ابو عمران الغانمي",
+          "الاخ ابو اياد الازيرجاوي",
+          "استاذ فالح الساعدي",
+          "الاخ ابو صالح الخزعلي",
+          "امجد كريم الخزرجي",
+          "السيد عزيز هاشم الجابري",
+          "استاذ علي فرحان العقابي",
+          "الحاج رحيم كاطع",
+          "استاذ نجم عبدالله",
+          "الاخ ابو يقين البهادلي",
+          "د.قاسم عطية",
+          "السيد حامد ابو طبيخ",
+          "القارئ باسم ابو ابراهيم",
+          "الحاج ابو ماجد الساعدي",
+          "الأخ مرتضى عبد الحسن",
+          "الحاج ابو نور الخزرجي",
+          "استاذ سعدون",
+          "السيد محمد لفتة الموسوي"
+        ]
+      },
+      {
+        id: 3,
+        title: "الختمة الثالثة",
+        slots: [
+          "الحاج حسين سفيح",
+          "الحاج مشتاق المياحي",
+          "الاخ ابو منتظر الغانمي",
+          "الحاج ابو ميثم المياحي",
+          "د. طالب ابو جعفر الشمري",
+          "ملة جاسم المياحي",
+          "حاج محمد موسى الساعدي",
+          "ابو مصطفى رحيم جمالي",
+          "علاء متعب الخزرجي",
+          "د.خالد البخاتي",
+          "السيد مهدي صالح البخاتي",
+          "استاذ احمد ابو طيبة مرياني",
+          "طالب ابوكرار الخزرجي",
+          "د. محمد سلمان الزبيدي",
+          "د. مصطفى حلو الخزرجي",
+          "السيد فرحان المكصوصي",
+          "استاذ حسين الانصاري",
+          "د. مصطفى حلو الخزرجي",
+          "الشيخ ابو صباح الشمري",
+          "د. اياد الساعدي",
+          "الشيخ حيدر آل صخيل",
+          "السيد ذو الفقار آل يحيى",
+          "الحاج عادل الخزرجي",
+          "السيد علي كريم الكديمي",
+          "الحاج ابو احمد الصالحي",
+          "الاخ علي عودة العامري",
+          "الاخ حسن رياض",
+          "الحاج ضاحي",
+          "الشيخ ابو سجاد الكناني",
+          "استاذ علي جاسم"
+        ]
+      },
+      {
+        id: 4,
+        title: "الختمة الرابعة",
+        slots: [
+          "السيد ابو نور البخاتي",
+          "الاخ ابو احمد الخميساوي",
+          "حيدر ابو عمار صبيحاوي",
+          "الاخ رضا عبد الزهرة",
+          "الاخ محمد الحمراني",
+          "الحاج ابو ماجد الشغانبي",
+          "د.الشيخ خلف الازيرجاوي",
+          "الحاج صباح الوحيلي",
+          "مصطفى متعب الخزرجي",
+          "الشيخ ابو شمس العبادي",
+          "ابو حيدر الجماسي",
+          "الحاج ابو زهراء الخزرجي",
+          "استاذ جمال الشبلي",
+          "الحاج علي هلول الساري",
+          "السيد فاضل ابو طبيخ",
+          "ابو سجاد القرآني الساعدي",
+          "الأستاذ ابو طيف الخزرجي",
+          "الحاج ربيع المالكي",
+          "الاخ ابو خلود الساري",
+          "الاخ ابو خلود الساري",
+          "الاخ ابو خلود الساري",
+          "الأخ أبو إسحاق المحمداوي",
+          "سيد محسن خماس البخاتي",
+          "استاذ قاسم اللامي",
+          "استاذ مصطفى سعد ساعدي",
+          "الاخ ابو محمد الحساني",
+          "أستاذ محمد وحيد ساعدي",
+          "ماجد ابو زهراء الحمداوي",
+          "السيد ابو ابرار البخاتي",
+          "الاخ ابو جلال الحيدري"
+        ]
+      },
+      {
+        id: 5,
+        title: "الختمة الخامسة",
+        slots: [
+          "شاغر",
+          "الحاج مشتاق الطرفي",
+          "السيد خضر جاسم البخاتي",
+          "السيد علي عبود النوري",
+          "شاغر",
+          "سيد رياض البو حمد",
+          "شاغر",
+          "شاغر",
+          "شاغر",
+          "شاغر",
+          "شاغر",
+          "السيد ستار الهاشمي",
+          "جعفر نعيم الدراجي",
+          "يحيى نعيم الدراجي",
+          "شاغر",
+          "حاج ابو مشتاق البزوني",
+          "سيد رعد هادي ابو طبيخ",
+          "علي الرضا خليل الساعدي",
+          "شيخ عدنان السماوي",
+          "شاغر",
+          "شاغر",
+          "شاغر",
+          "شاغر",
+          "شاغر",
+          "شاغر",
+          "الأخ قحطان الزبيدي",
+          "استاذ محمد عادل خزرجي",
+          "شاغر",
+          "شاغر",
+          "شاغر"
+        ]
+      }
+    ];
+
+    function getInitialSeedState() {
+      const khatmas = [];
+      const members = [];
+      const phoneByNormalizedName = new Map();
+      let phoneCounter = 1;
+
+      ORIGINAL_KHATMAT_SEED.forEach((k) => {
+        khatmas.push({ id: k.id, title: k.title });
+
+        k.slots.forEach((rawName, idx) => {
+          const slotNumber = idx + 1;
+          const cleanName = String(rawName || "").trim();
+          if (!cleanName || cleanName === "شاغر") {
+            return;
+          }
+
+          const nameKey = cleanName.replace(/\s+/g, " ");
+          let assignedPhone = phoneByNormalizedName.get(nameKey);
+          if (!assignedPhone) {
+            assignedPhone = "0770" + String(phoneCounter).padStart(7, "0");
+            phoneByNormalizedName.set(nameKey, assignedPhone);
+            phoneCounter++;
+          }
+
+          members.push({
+            id: `m_${k.id}_${slotNumber}`,
+            name: cleanName,
+            phone: assignedPhone,
+            khatmaId: k.id,
+            slotNumber: slotNumber,
+            baseJuz: slotNumber
+          });
+        });
+      });
+
+      return {
+        currentWeek: 0,
+        khatmas,
+        members,
+        progressByWeek: {},
+        messages: [],
+        templateConfig: {
+          preambleLines: [...DEFAULT_PREAMBLE_LINES],
+          postambleLines: [...DEFAULT_POSTAMBLE_LINES]
+        }
+      };
+    }
+
+    const KhatmaDataLayer = {
+      loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const seed = getInitialSeedState();
+            this.saveState(seed);
+            return seed;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.khatmas) || !Array.isArray(parsed.members)) {
+            const seed = getInitialSeedState();
+            this.saveState(seed);
+            return seed;
+          }
+          parsed.currentWeek = Number.isInteger(parsed.currentWeek) ? parsed.currentWeek : 0;
+          parsed.progressByWeek = parsed.progressByWeek && typeof parsed.progressByWeek === "object"
+            ? parsed.progressByWeek
+            : {};
+          parsed.messages = Array.isArray(parsed.messages) ? parsed.messages : [];
+          parsed.templateConfig = parsed.templateConfig && typeof parsed.templateConfig === "object"
+            ? {
+                preambleLines: Array.isArray(parsed.templateConfig.preambleLines)
+                  ? parsed.templateConfig.preambleLines
+                  : [...DEFAULT_PREAMBLE_LINES],
+                postambleLines: Array.isArray(parsed.templateConfig.postambleLines)
+                  ? parsed.templateConfig.postambleLines
+                  : [...DEFAULT_POSTAMBLE_LINES]
+              }
+            : {
+                preambleLines: [...DEFAULT_PREAMBLE_LINES],
+                postambleLines: [...DEFAULT_POSTAMBLE_LINES]
+              };
+          return parsed;
+        } catch (err) {
+          const seed = getInitialSeedState();
+          this.saveState(seed);
+          return seed;
+        }
+      },
+
+      saveState(state) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      },
+
+      resetToSeed() {
+        const seed = getInitialSeedState();
+        this.saveState(seed);
+        return seed;
+      },
+
+      calculateJuzForWeek(baseJuz, weekNumber) {
+        const normalizedBase = ((Number(baseJuz) - 1) % TOTAL_SLOTS + TOTAL_SLOTS) % TOTAL_SLOTS;
+        const offset = ((normalizedBase - Number(weekNumber)) % TOTAL_SLOTS + TOTAL_SLOTS) % TOTAL_SLOTS;
+        return offset + 1;
+      },
+
+      normalizePhone(phone) {
+        return String(phone || "").replace(/\s+/g, "").trim();
+      },
+
+      findMembersByPhone(state, phoneInput) {
+        const clean = this.normalizePhone(phoneInput);
+        if (!clean) return [];
+        return state.members.filter((m) => this.normalizePhone(m.phone) === clean);
+      },
+
+      updateMemberPhone(state, memberId, newPhoneInput) {
+        const cleanPhone = this.normalizePhone(newPhoneInput);
+        if (!cleanPhone) {
+          return { ok: false, error: "يرجى إدخال رقم هاتف صحيح." };
+        }
+        const target = state.members.find((m) => m.id === memberId);
+        if (!target) {
+          return { ok: false, error: "العضو غير موجود." };
+        }
+
+        const targetNameKey = target.name.replace(/\s+/g, " ").trim();
+        let updatedCount = 0;
+
+        state.members.forEach((m) => {
+          if (m.id === memberId || m.name.replace(/\s+/g, " ").trim() === targetNameKey) {
+            m.phone = cleanPhone;
+            updatedCount++;
+          }
+        });
+
+        this.saveState(state);
+        return { ok: true, name: target.name, phone: cleanPhone, updatedCount };
+      },
+
+      getMemberProgress(state, weekNumber, memberId) {
+        const wk = String(weekNumber);
+        const weekRecord = state.progressByWeek[wk] || {};
+        const item = weekRecord[memberId] || {};
+        return {
+          acknowledged: Boolean(item.acknowledged),
+          completed: Boolean(item.completed)
+        };
+      },
+
+      updateMemberStatus(state, weekNumber, memberId, mode) {
+        const wk = String(weekNumber);
+        if (!state.progressByWeek[wk]) {
+          state.progressByWeek[wk] = {};
+        }
+
+        if (mode === "none") {
+          state.progressByWeek[wk][memberId] = { acknowledged: false, completed: false };
+        } else if (mode === "acknowledged") {
+          state.progressByWeek[wk][memberId] = { acknowledged: true, completed: false };
+        } else if (mode === "completed") {
+          state.progressByWeek[wk][memberId] = { acknowledged: true, completed: true };
+        }
+
+        this.saveState(state);
+      },
+
+      addMessage(state, payload) {
+        state.messages.unshift({
+          id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          weekNumber: Number(state.currentWeek),
+          senderType: payload.senderType || "subscriber",
+          senderName: payload.senderName,
+          targetName: payload.targetName || "",
+          senderPhone: this.normalizePhone(payload.senderPhone),
+          text: payload.text,
+          replyText: "",
+          createdAt: new Date().toLocaleString("ar-IQ")
+        });
+        this.saveState(state);
+      },
+
+      replyToMessage(state, messageId, replyText) {
+        const item = state.messages.find((m) => m.id === messageId);
+        if (!item) return false;
+        item.replyText = String(replyText || "").trim();
+        this.saveState(state);
+        return true;
+      },
+
+      getCompletedKhatmas(state, weekNumber) {
+        return state.khatmas.filter((k) => {
+          const kMembers = state.members.filter((m) => Number(m.khatmaId) === Number(k.id));
+          if (kMembers.length === 0) return false;
+          return kMembers.every((m) => this.getMemberProgress(state, weekNumber, m.id).completed);
+        });
+      },
+
+      toArabicIndicDigits(num) {
+        const map = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+        return String(num).replace(/\d/g, (d) => map[Number(d)]);
+      },
+
+      parseArabicOrLatinNumber(str) {
+        const map = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+        const latin = String(str || "").replace(/[٠-٩]/g, (ch) => map[ch]);
+        const n = parseInt(latin, 10);
+        return Number.isNaN(n) ? null : n;
+      },
+
+      getThursdayDateLabel(weekNumber) {
+        const [year, month, day] = BASE_THURSDAY_ISO.split("-").map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+        date.setUTCDate(date.getUTCDate() + Number(weekNumber) * 7);
+        const d = date.getUTCDate();
+        const m = date.getUTCMonth() + 1;
+        const y = date.getUTCFullYear();
+        return `يوم الخميس ${d}/${m}/${y}`;
+      },
+
+      getSubscriberPreambleMessage(state) {
+        const weekNum = state.currentWeek;
+        const dateHeader = this.getThursdayDateLabel(weekNum);
+        const preamble = (state.templateConfig && state.templateConfig.preambleLines) || DEFAULT_PREAMBLE_LINES;
+        const lines = [];
+        if (preamble.length > 0) {
+          lines.push(preamble[0]);
+          lines.push(dateHeader);
+          if (preamble.length > 1) {
+            lines.push("");
+            for (let i = 1; i < preamble.length; i++) {
+              lines.push(preamble[i]);
+            }
+          }
+        } else {
+          lines.push(dateHeader);
+        }
+        return lines.join("\n").trim();
+      },
+
+      buildWhatsappDigest(state) {
+        const weekNum = state.currentWeek;
+        const dateHeader = this.getThursdayDateLabel(weekNum);
+        const preamble = (state.templateConfig && state.templateConfig.preambleLines) || DEFAULT_PREAMBLE_LINES;
+        const postamble = (state.templateConfig && state.templateConfig.postambleLines) || DEFAULT_POSTAMBLE_LINES;
+
+        const lines = [];
+        if (preamble.length > 0) {
+          lines.push(preamble[0]);
+          lines.push(dateHeader);
+          if (preamble.length > 1) {
+            lines.push(``);
+            for (let i = 1; i < preamble.length; i++) {
+              lines.push(preamble[i]);
+            }
+          }
+        } else {
+          lines.push(dateHeader);
+        }
+        lines.push(``);
+
+        state.khatmas.forEach((khatma) => {
+          lines.push(`💠 ${khatma.title}`);
+
+          const memberByCurrentJuz = new Map();
+          state.members
+            .filter((m) => Number(m.khatmaId) === Number(khatma.id))
+            .forEach((m) => {
+              const currentJuz = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              memberByCurrentJuz.set(currentJuz, m);
+            });
+
+          for (let juz = 1; juz <= TOTAL_SLOTS; juz++) {
+            const arabicJuz = this.toArabicIndicDigits(juz);
+            const member = memberByCurrentJuz.get(juz);
+            const displayName = member ? member.name : "شاغر";
+            lines.push(`(${arabicJuz})📖 ${displayName}`);
+          }
+
+          lines.push(``);
+        });
+
+        postamble.forEach((line) => {
+          lines.push(line);
+        });
+
+        return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      },
+
+      getScopeMembers(state, scopeValue) {
+        const list = scopeValue === "all"
+          ? [...state.members]
+          : state.members.filter((m) => Number(m.khatmaId) === Number(scopeValue));
+
+        return list.sort(
+          (a, b) => Number(a.khatmaId) - Number(b.khatmaId) || Number(a.slotNumber) - Number(b.slotNumber)
+        );
+      },
+
+      getScopeLabel(state, scopeValue) {
+        if (scopeValue === "all") return "كل الختمات الخمس";
+        const k = state.khatmas.find((item) => Number(item.id) === Number(scopeValue));
+        return k ? k.title : `الختمة ${scopeValue}`;
+      },
+
+      buildReportPayload(state, reportType, scopeValue) {
+        const weekNum = state.currentWeek;
+        const dateHeader = this.getThursdayDateLabel(weekNum);
+        const scopeLabel = this.getScopeLabel(state, scopeValue);
+        const scopedMembers = this.getScopeMembers(state, scopeValue);
+
+        if (reportType === "unacknowledged") {
+          const items = scopedMembers
+            .filter((m) => !this.getMemberProgress(state, weekNum, m.id).acknowledged)
+            .map((m) => {
+              const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
+              const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
+              const juz = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              return `• ${m.name} (${kTitle} - الجزء ${juz})`;
+            });
+
+          const text = [
+            `الذين لم يؤكدوا العلم بالجزء — ${scopeLabel}`,
+            dateHeader,
+            ``,
+            ...(items.length > 0 ? items : [`لا يوجد، الجميع أكدوا العلم بالجزء.`])
+          ].join("\n");
+
+          return { title: `تقرير: لم يؤكدوا العلم (${scopeLabel})`, text };
+        }
+
+        if (reportType === "completed") {
+          const items = scopedMembers
+            .filter((m) => this.getMemberProgress(state, weekNum, m.id).completed)
+            .map((m) => {
+              const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
+              const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
+              const juz = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              return `• ${m.name} (${kTitle} - الجزء ${juz})`;
+            });
+
+          const text = [
+            `المتممون للقراءة — ${scopeLabel}`,
+            dateHeader,
+            ``,
+            ...(items.length > 0 ? items : [`لم يُسجّل إتمام قراءة بعد.`])
+          ].join("\n");
+
+          return { title: `تقرير: المتممون للقراءة (${scopeLabel})`, text };
+        }
+
+        if (reportType === "unread") {
+          const items = scopedMembers
+            .filter((m) => !this.getMemberProgress(state, weekNum, m.id).completed)
+            .map((m) => {
+              const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
+              const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
+              const juz = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              return `• ${m.name} (${kTitle} - الجزء ${juz})`;
+            });
+
+          const text = [
+            `تقرير بمن لم يقرأ بعد — ${scopeLabel}`,
+            dateHeader,
+            ``,
+            ...(items.length > 0 ? items : [`ما شاء الله، أتم الجميع القراءة.`])
+          ].join("\n");
+
+          return { title: `تقرير: بمن لم يقرأ (${scopeLabel})`, text };
+        }
+
+        const allCompletedKhatmas = this.getCompletedKhatmas(state, weekNum);
+        const visibleCompleted = scopeValue === "all"
+          ? allCompletedKhatmas
+          : allCompletedKhatmas.filter((k) => Number(k.id) === Number(scopeValue));
+
+        const items = visibleCompleted.map((k) => `✅ ${k.title} — مكتملة بالكامل`);
+        const text = [
+          `الختمات المكتملة — ${scopeLabel}`,
+          dateHeader,
+          ``,
+          ...(items.length > 0 ? items : [`لا توجد ختمة مكتملة بالكامل حتى الآن.`])
+        ].join("\n");
+
+        return { title: `الختمات المكتملة (${scopeLabel})`, text };
+      },
+
+      savePermanentTemplateAndMembers(state, rawText) {
+        const lines = String(rawText || "").split(/\r?\n/);
+
+        const khatmaMatchers = [
+          { id: 1, patterns: ["الختمة الأولى", "الختمة الاولى"] },
+          { id: 2, patterns: ["الختمة الثانية"] },
+          { id: 3, patterns: ["الختمة الثالثة"] },
+          { id: 4, patterns: ["الختمة الرابعة"] },
+          { id: 5, patterns: ["الختمة الخامسة"] }
+        ];
+
+        const isKhatmaHeaderLine = (line) => {
+          const t = line.trim();
+          return khatmaMatchers.some((km) => km.patterns.some((p) => t.includes(p)));
+        };
+
+        const isSlotLine = (line) => /^\s*\([٠-٩0-9]+\)\s*📖/.test(line);
+
+        let firstKhatmaIdx = -1;
+        let lastSlotIdx = -1;
+
+        for (let i = 0; i < lines.length; i++) {
+          if (firstKhatmaIdx === -1 && isKhatmaHeaderLine(lines[i])) {
+            firstKhatmaIdx = i;
+          }
+          if (isSlotLine(lines[i])) {
+            lastSlotIdx = i;
+          }
+        }
+
+        if (firstKhatmaIdx > 0) {
+          const rawPreamble = lines.slice(0, firstKhatmaIdx).filter((l) => {
+            const t = l.trim();
+            return !/^يوم الخميس\s+\d+\/\d+\/\d+$/.test(t);
+          });
+          while (rawPreamble.length > 0 && rawPreamble[rawPreamble.length - 1].trim() === "") {
+            rawPreamble.pop();
+          }
+          state.templateConfig.preambleLines = rawPreamble;
+        }
+
+        if (lastSlotIdx !== -1 && lastSlotIdx + 1 < lines.length) {
+          const rawPostamble = lines.slice(lastSlotIdx + 1);
+          while (rawPostamble.length > 0 && rawPostamble[0].trim() === "") {
+            rawPostamble.shift();
+          }
+          while (rawPostamble.length > 0 && rawPostamble[rawPostamble.length - 1].trim() === "") {
+            rawPostamble.pop();
+          }
+          state.templateConfig.postambleLines = rawPostamble;
+        }
+
+        let activeKhatmaId = null;
+        const parsedByKhatmaAndJuz = new Map();
+
+        lines.forEach((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return;
+
+          for (const km of khatmaMatchers) {
+            if (km.patterns.some((p) => trimmed.includes(p))) {
+              activeKhatmaId = km.id;
+              return;
+            }
+          }
+
+          if (!activeKhatmaId) return;
+
+          const match = trimmed.match(/^\(([٠-٩0-9]+)\)\s*📖\s*(.*)$/);
+          if (match) {
+            const juzNum = this.parseArabicOrLatinNumber(match[1]);
+            const nameVal = String(match[2] || "").trim();
+            if (juzNum && juzNum >= 1 && juzNum <= TOTAL_SLOTS) {
+              parsedByKhatmaAndJuz.set(`${activeKhatmaId}_${juzNum}`, nameVal);
+            }
+          }
+        });
+
+        if (parsedByKhatmaAndJuz.size > 0) {
+          const existingByPhone = new Map();
+          state.members.forEach((m) => {
+            const key = m.name.replace(/\s+/g, " ").trim();
+            if (!existingByPhone.has(key)) {
+              existingByPhone.set(key, m.phone);
+            }
+          });
+
+          let autoPhoneSeq = 500;
+          const updatedMembers = [];
+
+          state.khatmas.forEach((khatma) => {
+            for (let currentJuz = 1; currentJuz <= TOTAL_SLOTS; currentJuz++) {
+              const key = `${khatma.id}_${currentJuz}`;
+              const rawName = parsedByKhatmaAndJuz.has(key) ? parsedByKhatmaAndJuz.get(key) : "شاغر";
+              const cleanName = (!rawName || rawName === "شاغر") ? "" : rawName;
+
+              if (!cleanName) continue;
+
+              const originalSlot = (((currentJuz - 1 + state.currentWeek) % TOTAL_SLOTS + TOTAL_SLOTS) % TOTAL_SLOTS) + 1;
+              const oldAtSlot = state.members.find(
+                (m) => Number(m.khatmaId) === Number(khatma.id) && Number(m.slotNumber) === originalSlot
+              );
+
+              const normalizedKey = cleanName.replace(/\s+/g, " ");
+              const phone =
+                (oldAtSlot && oldAtSlot.name.replace(/\s+/g, " ") === normalizedKey
+                  ? oldAtSlot.phone
+                  : existingByPhone.get(normalizedKey)) ||
+                (oldAtSlot ? oldAtSlot.phone : `0770${String(autoPhoneSeq++).padStart(7, "0")}`);
+
+              updatedMembers.push({
+                id: oldAtSlot ? oldAtSlot.id : `m_${khatma.id}_${originalSlot}_${currentJuz}`,
+                name: cleanName,
+                phone: phone,
+                khatmaId: khatma.id,
+                slotNumber: originalSlot,
+                baseJuz: originalSlot
+              });
+            }
+          });
+
+          state.members = updatedMembers;
+        }
+
+        this.saveState(state);
+        return { ok: true, count: state.members.length };
+      }
+    };
+
+    /* ==================== حالة الواجهة ==================== */
+    let appState = KhatmaDataLayer.loadState();
+    let isAdminAuthenticated = false;
+    let activeSubscriberPhone = localStorage.getItem(SAVED_PHONE_KEY) || "";
+    let activeReportType = null;
+    let currentReportText = "";
+    let activeReaderJuz = null;
+    let currentJuzAyahs = [];
+    let currentPlayingAyahIndex = 0;
+    let isAutoPlayingJuz = false;
+
+    function stopAudioPlaybackCompletely() {
+      isAutoPlayingJuz = false;
+      const audioPlayer = document.getElementById("embeddedJuzAudioPlayer");
+      const playBtn = document.getElementById("playStopJuzAudioBtn");
+      if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.removeAttribute("src");
+        audioPlayer.load();
+      }
+      if (playBtn) {
+        playBtn.textContent = "تشغيل تلاوة الجزء";
+      }
+    }
+
+    function switchView(viewName) {
+      const subView = document.getElementById("subscriberView");
+      const admView = document.getElementById("adminView");
+      const tabSub = document.getElementById("tabSubscriberBtn");
+      const tabAdm = document.getElementById("tabAdminBtn");
+
+      if (viewName === "admin") {
+        stopAudioPlaybackCompletely();
+        subView.classList.add("hidden");
+        admView.classList.remove("hidden");
+        tabAdm.classList.add("active");
+        tabSub.classList.remove("active");
+        renderAdminSection();
+      } else {
+        admView.classList.add("hidden");
+        subView.classList.remove("hidden");
+        tabSub.classList.add("active");
+        tabAdm.classList.remove("active");
+        renderSubscriberSection();
+      }
+    }
+
+    function changeWeek(delta) {
+      appState.currentWeek = Number(appState.currentWeek) + Number(delta);
+      KhatmaDataLayer.saveState(appState);
+      renderAll();
+    }
+
+    function renderWeekHeader() {
+      document.getElementById("weekLabel").textContent = `الأسبوع ${appState.currentWeek}`;
+      document.getElementById("weekDateLabel").textContent = KhatmaDataLayer.getThursdayDateLabel(
+        appState.currentWeek
+      );
+    }
+
+    /* ==================== منطق قسم المشترك ==================== */
+    function handleSubscriberLogin() {
+      const input = document.getElementById("subscriberPhoneInput");
+      const msgBox = document.getElementById("subscriberMessage");
+      const phone = KhatmaDataLayer.normalizePhone(input.value);
+      msgBox.innerHTML = "";
+
+      if (!phone) {
+        msgBox.innerHTML = `<div class="alert alert-error">يرجى إدخال رقم الهاتف أولاً.</div>`;
+        return;
+      }
+
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, phone);
+      if (matches.length === 0) {
+        activeSubscriberPhone = "";
+        localStorage.removeItem(SAVED_PHONE_KEY);
+        msgBox.innerHTML = `<div class="alert alert-error">رقم الهاتف غير مسجل في قائمة المشتركين. يرجى مراجعة المدير.</div>`;
+        return;
+      }
+
+      activeSubscriberPhone = matches[0].phone;
+      localStorage.setItem(SAVED_PHONE_KEY, activeSubscriberPhone);
+      renderSubscriberSection();
+    }
+
+    function clearSavedSubscriberPhone() {
+      activeSubscriberPhone = "";
+      activeReaderJuz = null;
+      localStorage.removeItem(SAVED_PHONE_KEY);
+      document.getElementById("subscriberPhoneInput").value = "";
+      document.getElementById("subscriberMessage").innerHTML = "";
+      closeEmbeddedJuzPanel();
+      renderSubscriberSection();
+    }
+
+    function confirmAllSubscriberAssignments(mode) {
+      if (!activeSubscriberPhone) return;
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      matches.forEach((m) => {
+        const currentProg = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
+        if (mode === "acknowledged" && !currentProg.acknowledged) {
+          KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, m.id, "acknowledged");
+        } else if (mode === "completed" && !currentProg.completed) {
+          KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, m.id, "completed");
+        }
+      });
+
+      renderSubscriberSection();
+      if (!document.getElementById("adminPanel").classList.contains("hidden")) {
+        renderStatusBoardsAndReport();
+        renderAdminMembersList();
+      }
+    }
+
+    async function loadJuzVersesAndAudio(juzNumber) {
+      const versesBox = document.getElementById("quranVersesBox");
+      const statusEl = document.getElementById("embeddedJuzStatus");
+      const cacheKey = `${JUZ_CACHE_PREFIX}${juzNumber}_${FIXED_RECITER}`;
+
+      currentJuzAyahs = [];
+      currentPlayingAyahIndex = 0;
+
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          const parsedCached = JSON.parse(cached);
+          if (Array.isArray(parsedCached) && parsedCached.length > 0) {
+            currentJuzAyahs = parsedCached;
+            statusEl.textContent = `الجزء ${juzNumber} — نص المصحف العثماني والتلاوة الصوتية (${parsedCached.length} آية)`;
+            renderAyahsList(versesBox, parsedCached);
+            prepareAyahAudio(0, false);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      statusEl.textContent = `جاري جلب نص الجزء ${juzNumber} ومقاطع التلاوة...`;
+      versesBox.innerHTML = `<div style="font-size: 17px; color: var(--text-muted);">يرجى الانتظار قليلاً...</div>`;
+
+      try {
+        const resp = await fetch(`https://api.alquran.cloud/v1/juz/${juzNumber}/${FIXED_RECITER}`);
+        if (!resp.ok) {
+          throw new Error("HTTP error");
+        }
+        const json = await resp.json();
+        const ayahs = (json && json.data && Array.isArray(json.data.ayahs)) ? json.data.ayahs : [];
+        if (ayahs.length === 0) {
+          throw new Error("Empty ayahs");
+        }
+
+        const compactAyahs = ayahs.map((a) => ({
+          surah: a.surah ? a.surah.name : "",
+          numberInSurah: a.numberInSurah,
+          text: a.text,
+          audio: a.audio || ""
+        }));
+
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(compactAyahs));
+        } catch (e) {}
+
+        currentJuzAyahs = compactAyahs;
+        statusEl.textContent = `الجزء ${juzNumber} — نص المصحف العثماني والتلاوة الصوتية (${compactAyahs.length} آية)`;
+        renderAyahsList(versesBox, compactAyahs);
+        prepareAyahAudio(0, false);
+      } catch (err) {
+        statusEl.textContent = `تعذر جلب نص أو صوت الجزء ${juzNumber} حالياً، يرجى التحقق من الاتصال بالإنترنت.`;
+        versesBox.innerHTML = `<div class="alert alert-error" style="font-size: 16px;">تعذر تحميل الجزء ${juzNumber} الآن.</div>`;
+      }
+    }
+
+    function renderAyahsList(container, ayahs) {
+      let currentSurah = "";
+      const parts = [];
+      ayahs.forEach((a) => {
+        if (a.surah && a.surah !== currentSurah) {
+          currentSurah = a.surah;
+          parts.push(
+            `<div style="margin: 14px 0 8px; padding: 6px 12px; background: var(--green-soft); color: var(--green-dark); border-radius: 8px; font-size: 18px; font-weight: 700; text-align: center;">${escapeHtml(currentSurah)}</div>`
+          );
+        }
+        parts.push(
+          `<span>${escapeHtml(a.text)}<span class="ayah-badge">${KhatmaDataLayer.toArabicIndicDigits(a.numberInSurah)}</span> </span>`
+        );
+      });
+      container.innerHTML = parts.join("");
+    }
+
+    function prepareAyahAudio(index, autoPlay) {
+      const audioPlayer = document.getElementById("embeddedJuzAudioPlayer");
+      const nowPlayingEl = document.getElementById("nowPlayingAyahInfo");
+      const playBtn = document.getElementById("playStopJuzAudioBtn");
+
+      if (!Array.isArray(currentJuzAyahs) || currentJuzAyahs.length === 0) return;
+
+      const boundedIndex = Math.max(0, Math.min(index, currentJuzAyahs.length - 1));
+      currentPlayingAyahIndex = boundedIndex;
+      const ayah = currentJuzAyahs[boundedIndex];
+
+      if (!ayah || !ayah.audio) {
+        nowPlayingEl.textContent = "المقطع الصوتي غير متوفر لهذه الآية.";
+        return;
+      }
+
+      audioPlayer.src = ayah.audio;
+      nowPlayingEl.textContent = `الآية ${boundedIndex + 1} من ${currentJuzAyahs.length} • ${ayah.surah} (آية ${ayah.numberInSurah})`;
+
+      if (autoPlay) {
+        isAutoPlayingJuz = true;
+        playBtn.textContent = "إيقاف التلاوة";
+        audioPlayer.play().catch(() => {});
+      } else {
+        playBtn.textContent = isAutoPlayingJuz ? "إيقاف التلاوة" : "تشغيل تلاوة الجزء";
+      }
+    }
+
+    function togglePlayJuzAudio() {
+      const audioPlayer = document.getElementById("embeddedJuzAudioPlayer");
+      const playBtn = document.getElementById("playStopJuzAudioBtn");
+      if (!currentJuzAyahs || currentJuzAyahs.length === 0) return;
+
+      if (!audioPlayer.paused) {
+        isAutoPlayingJuz = false;
+        audioPlayer.pause();
+        playBtn.textContent = "تشغيل تلاوة الجزء";
+      } else {
+        if (!audioPlayer.src) {
+          prepareAyahAudio(currentPlayingAyahIndex, true);
+        } else {
+          isAutoPlayingJuz = true;
+          playBtn.textContent = "إيقاف التلاوة";
+          audioPlayer.play().catch(() => {});
+        }
+      }
+    }
+
+    function playAdjacentAyah(step) {
+      if (!currentJuzAyahs || currentJuzAyahs.length === 0) return;
+      const nextIdx = currentPlayingAyahIndex + step;
+      if (nextIdx >= 0 && nextIdx < currentJuzAyahs.length) {
+        prepareAyahAudio(nextIdx, true);
+      }
+    }
+
+    function initAudioListeners() {
+      const audioPlayer = document.getElementById("embeddedJuzAudioPlayer");
+      if (audioPlayer) {
+        audioPlayer.addEventListener("ended", () => {
+          if (isAutoPlayingJuz && currentPlayingAyahIndex + 1 < currentJuzAyahs.length) {
+            prepareAyahAudio(currentPlayingAyahIndex + 1, true);
+          } else {
+            isAutoPlayingJuz = false;
+            document.getElementById("playStopJuzAudioBtn").textContent = "تشغيل تلاوة الجزء";
+          }
+        });
+      }
+
+      window.addEventListener("pagehide", () => {
+        stopAudioPlaybackCompletely();
+      });
+    }
+
+    function openEmbeddedJuz(juzNumber) {
+      activeReaderJuz = juzNumber;
+      isAutoPlayingJuz = false;
+      const panel = document.getElementById("embeddedJuzPanel");
+      const title = document.getElementById("embeddedJuzTitle");
+
+      title.textContent = `الجزء ${juzNumber} — قراءة واستماع`;
+      panel.classList.remove("hidden");
+      loadJuzVersesAndAudio(juzNumber);
+    }
+
+    function closeEmbeddedJuzPanel() {
+      activeReaderJuz = null;
+      stopAudioPlaybackCompletely();
+      const panel = document.getElementById("embeddedJuzPanel");
+      if (panel) {
+        panel.classList.add("hidden");
+      }
+    }
+
+    function sendSubscriberMessageToAdmin() {
+      const input = document.getElementById("subscriberChatInput");
+      const feedback = document.getElementById("subscriberChatFeedback");
+      const text = String(input.value || "").trim();
+      feedback.innerHTML = "";
+
+      if (!text) {
+        feedback.innerHTML = `<div class="alert alert-error">يرجى كتابة نص الرسالة قبل الإرسال.</div>`;
+        return;
+      }
+
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      const senderName = matches.length > 0 ? matches[0].name : "مشترك";
+
+      KhatmaDataLayer.addMessage(appState, {
+        senderType: "subscriber",
+        senderName,
+        senderPhone: activeSubscriberPhone,
+        text
+      });
+
+      input.value = "";
+      feedback.innerHTML = `<div class="alert alert-info">تم إرسال رسالتك إلى الإدارة بنجاح.</div>`;
+      renderSubscriberChatThread();
+      if (!document.getElementById("adminPanel").classList.contains("hidden")) {
+        renderAdminMessagesList();
+      }
+    }
+
+    function renderSubscriberChatThread() {
+      const container = document.getElementById("subscriberChatThread");
+      if (!container || !activeSubscriberPhone) return;
+
+      const cleanActivePhone = KhatmaDataLayer.normalizePhone(activeSubscriberPhone);
+      const myMessages = appState.messages.filter(
+        (m) => KhatmaDataLayer.normalizePhone(m.senderPhone) === cleanActivePhone
+      );
+
+      if (myMessages.length === 0) {
+        container.innerHTML = `<div style="color: var(--text-muted); font-size: 16px;">لا توجد رسائل في هذا السجل حتى الآن.</div>`;
+        return;
+      }
+
+      container.innerHTML = myMessages
+        .map((m) => {
+          const isAdminDirect = m.senderType === "admin";
+          const mainClass = isAdminDirect ? "chat-msg-admin" : "chat-msg-sub";
+          const headerLabel = isAdminDirect
+            ? `رسالة من الإدارة • ${escapeHtml(m.createdAt)}`
+            : `${escapeHtml(m.senderName)} • ${escapeHtml(m.createdAt)}`;
+
+          const replyHtml = !isAdminDirect && m.replyText
+            ? `<div class="chat-msg chat-msg-admin" style="margin-top: 6px; margin-bottom: 0;">
+                 <div class="chat-meta">رد الإدارة</div>
+                 <div>${escapeHtml(m.replyText)}</div>
+               </div>`
+            : "";
+          return `
+            <div class="chat-msg ${mainClass}">
+              <div class="chat-meta">${headerLabel}</div>
+              <div>${escapeHtml(m.text)}</div>
+              ${replyHtml}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderSubscriberSection() {
+      const loginCard = document.getElementById("subscriberLoginCard");
+      const card = document.getElementById("subscriberCard");
+      const listContainer = document.getElementById("subscriberAssignmentsList");
+      const badgesBox = document.getElementById("subscriberStatusBadges");
+      const topBanner = document.getElementById("topConfirmationBanner");
+      const ackBtn = document.getElementById("btnAcknowledgeAll");
+      const completeBtn = document.getElementById("btnCompleteAll");
+      const readerBtns = document.getElementById("readerActionButtons");
+
+      if (!activeSubscriberPhone) {
+        loginCard.classList.remove("hidden");
+        card.classList.add("hidden");
+        return;
+      }
+
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      if (matches.length === 0) {
+        loginCard.classList.remove("hidden");
+        card.classList.add("hidden");
+        document.getElementById("subscriberMessage").innerHTML =
+          `<div class="alert alert-error">رقم الهاتف غير مسجل حالياً.</div>`;
+        return;
+      }
+
+      loginCard.classList.add("hidden");
+      card.classList.remove("hidden");
+
+      document.getElementById("subName").textContent = matches[0].name;
+      document.getElementById("subscriberKhatmaTextBox").textContent =
+        KhatmaDataLayer.getSubscriberPreambleMessage(appState);
+
+      const assignments = matches.map((member) => {
+        const khatma = appState.khatmas.find((k) => Number(k.id) === Number(member.khatmaId));
+        const khatmaTitle = khatma ? khatma.title : `الختمة ${member.khatmaId}`;
+        const juz = KhatmaDataLayer.calculateJuzForWeek(member.baseJuz, appState.currentWeek);
+        const prog = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, member.id);
+        return { member, khatmaTitle, juz, prog };
+      });
+
+      listContainer.innerHTML = assignments
+        .map(
+          (a) => `
+            <div class="assigned-juz-item">
+              <span class="assigned-khatma-name">${escapeHtml(a.khatmaTitle)}</span>
+              <span class="juz-highlight">الجزء ${a.juz}</span>
+            </div>
+          `
+        )
+        .join("");
+
+      const allAck = assignments.every((a) => a.prog.acknowledged);
+      const allDone = assignments.every((a) => a.prog.completed);
+
+      if (allDone) {
+        topBanner.textContent = "تم تأكيد اتمام القراءة تقبل الله اعمالكم";
+        topBanner.classList.remove("hidden");
+      } else if (allAck) {
+        topBanner.textContent = "تم التبليغ";
+        topBanner.classList.remove("hidden");
+      } else {
+        topBanner.classList.add("hidden");
+      }
+
+      ackBtn.disabled = allAck;
+      ackBtn.textContent = allAck ? "تم التبليغ" : "علمت بالتبليغ";
+
+      completeBtn.disabled = allDone;
+      completeBtn.textContent = allDone ? "تم تأكيد اتمام القراءة" : "تمت القراءة";
+
+      badgesBox.innerHTML = `
+        <span class="status-badge ${allAck ? "status-ack" : "status-none"}">
+          ${allAck ? "تم التبليغ" : "لم يُؤكَّد التبليغ بعد"}
+        </span>
+        <span class="status-badge ${allDone ? "status-done" : "status-none"}">
+          ${allDone ? "تم تأكيد اتمام القراءة تقبل الله اعمالكم" : "لم يُؤكَّد إتمام القراءة بعد"}
+        </span>
+      `;
+
+      const uniqueJuzList = [...new Set(assignments.map((a) => a.juz))];
+      readerBtns.innerHTML = uniqueJuzList
+        .map(
+          (juzNum) => `
+            <button type="button" class="btn btn-primary" onclick="openEmbeddedJuz(${juzNum})">
+              قراءة الجزء ${juzNum}
+            </button>
+          `
+        )
+        .join("");
+
+      renderSubscriberChatThread();
+    }
+
+    /* ==================== منطق قسم المدير ==================== */
+    function handleAdminLogin() {
+      const code = document.getElementById("adminCodeInput").value.trim();
+      const msgBox = document.getElementById("adminLoginMessage");
+      if (code === ADMIN_DEMO_CODE) {
+        isAdminAuthenticated = true;
+        msgBox.innerHTML = "";
+        renderAdminSection();
+      } else {
+        msgBox.innerHTML = `<div class="alert alert-error">رمز الدخول غير صحيح.</div>`;
+      }
+    }
+
+    function handleAdminLogout() {
+      isAdminAuthenticated = false;
+      document.getElementById("adminCodeInput").value = "";
+      renderAdminSection();
+    }
+
+    function renderAdminSection() {
+      const loginCard = document.getElementById("adminLoginCard");
+      const panel = document.getElementById("adminPanel");
+      if (!isAdminAuthenticated) {
+        loginCard.classList.remove("hidden");
+        panel.classList.add("hidden");
+        return;
+      }
+      loginCard.classList.add("hidden");
+      panel.classList.remove("hidden");
+      loadDigestIntoEditor();
+      renderStatusBoardsAndReport();
+      renderAdminMembersList();
+      renderAdminMessagesList();
+    }
+
+    function getSelectedReportScope() {
+      const sel = document.getElementById("reportKhatmaSelect");
+      return sel ? sel.value : "all";
+    }
+
+    function onReportScopeChange() {
+      renderStatusBoardsAndReport();
+    }
+
+    function selectStatusBoard(boardType) {
+      activeReportType = boardType;
+      document.getElementById("reportPanelNotice").innerHTML = "";
+      renderStatusBoardsAndReport();
+    }
+
+    function showUnreadReadersReport() {
+      activeReportType = "unread";
+      document.getElementById("reportPanelNotice").innerHTML = "";
+      renderStatusBoardsAndReport();
+    }
+
+    function renderStatusBoardsAndReport() {
+      const scope = getSelectedReportScope();
+      const scopedMembers = KhatmaDataLayer.getScopeMembers(appState, scope);
+
+      const unackCount = scopedMembers.filter(
+        (m) => !KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id).acknowledged
+      ).length;
+
+      const completedCount = scopedMembers.filter(
+        (m) => KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id).completed
+      ).length;
+
+      const allCompletedKhatmas = KhatmaDataLayer.getCompletedKhatmas(appState, appState.currentWeek);
+      const visibleCompletedKhatmas = scope === "all"
+        ? allCompletedKhatmas
+        : allCompletedKhatmas.filter((k) => Number(k.id) === Number(scope));
+
+      const totalKhatmatInScope = scope === "all" ? appState.khatmas.length : 1;
+
+      document.getElementById("boardUnackCount").textContent = String(unackCount);
+      document.getElementById("boardCompletedCount").textContent = String(completedCount);
+      document.getElementById("boardKhatmatDoneCount").textContent =
+        `${visibleCompletedKhatmas.length} / ${totalKhatmatInScope}`;
+
+      document.getElementById("boardUnackBtn").classList.toggle(
+        "selected-board",
+        activeReportType === "unacknowledged" || activeReportType === "unread"
+      );
+      document.getElementById("boardCompletedBtn").classList.toggle(
+        "selected-board",
+        activeReportType === "completed"
+      );
+      document.getElementById("boardKhatmatDoneBtn").classList.toggle(
+        "selected-board",
+        activeReportType === "completed_khatmat"
+      );
+
+      const panel = document.getElementById("interactiveReportPanel");
+      if (!activeReportType) {
+        panel.classList.add("hidden");
+        return;
+      }
+
+      const payload = KhatmaDataLayer.buildReportPayload(appState, activeReportType, scope);
+      currentReportText = payload.text;
+      document.getElementById("reportPanelTitle").textContent = payload.title;
+      document.getElementById("reportPanelBody").textContent = payload.text;
+      panel.classList.remove("hidden");
+    }
+
+    function copyCurrentReport() {
+      const notice = document.getElementById("reportPanelNotice");
+      if (!currentReportText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(currentReportText)
+          .then(() => {
+            notice.innerHTML = `<div class="alert alert-info">تم نسخ التقرير بنجاح، يمكنك لصقه في واتساب الآن.</div>`;
+          })
+          .catch(() => {
+            notice.innerHTML = `<div class="alert alert-error">تعذر النسخ التلقائي على هذا المتصفح.</div>`;
+          });
+      }
+    }
+
+    function sendCurrentReportToWhatsapp() {
+      if (!currentReportText) return;
+      const url = `https://wa.me/?text=${encodeURIComponent(currentReportText)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function setMemberStatusFromAdmin(memberId, mode) {
+      KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, memberId, mode);
+      renderAdminMembersList();
+      renderStatusBoardsAndReport();
+      renderSubscriberSection();
+    }
+
+    function saveMemberPhoneFromAdmin(memberId) {
+      const inputEl = document.getElementById(`phone_input_${memberId}`);
+      const feedbackEl = document.getElementById("memberEditFeedback");
+      if (!inputEl || !feedbackEl) return;
+
+      const res = KhatmaDataLayer.updateMemberPhone(appState, memberId, inputEl.value);
+      if (!res.ok) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">${res.error}</div>`;
+        return;
+      }
+
+      feedbackEl.innerHTML = `<div class="alert alert-info">تم تحديث رقم هاتف (${escapeHtml(res.name)}) إلى (${escapeHtml(res.phone)}) في (${res.updatedCount}) موضع.</div>`;
+      renderAdminMembersList();
+      renderSubscriberSection();
+    }
+
+    function sendDirectMessageToMember(memberId) {
+      const inputEl = document.getElementById(`direct_msg_input_${memberId}`);
+      const feedbackEl = document.getElementById("memberEditFeedback");
+      if (!inputEl || !feedbackEl) return;
+
+      const text = String(inputEl.value || "").trim();
+      if (!text) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">يرجى كتابة نص الرسالة قبل إرسالها إلى المشترك.</div>`;
+        return;
+      }
+
+      const member = appState.members.find((m) => m.id === memberId);
+      if (!member) {
+        feedbackEl.innerHTML = `<div class="alert alert-error">تعذر العثور على بيانات المشترك.</div>`;
+        return;
+      }
+
+      KhatmaDataLayer.addMessage(appState, {
+        senderType: "admin",
+        senderName: "الإدارة",
+        targetName: member.name,
+        senderPhone: member.phone,
+        text
+      });
+
+      inputEl.value = "";
+      feedbackEl.innerHTML = `<div class="alert alert-info">تم إرسال الرسالة إلى (${escapeHtml(member.name)}) وستظهر في سجل التواصل الخاص به.</div>`;
+      renderAdminMessagesList();
+      renderSubscriberChatThread();
+    }
+
+    function renderAdminMembersList() {
+      const container = document.getElementById("adminMembersList");
+      const query = String(document.getElementById("searchMemberInput").value || "").trim().toLowerCase();
+
+      if (!query) {
+        container.innerHTML = `<div class="alert alert-info">اكتب اسماً أو رقم هاتف في خانة البحث أعلاه لعرض بطاقة المشترك وتعديلها أو مراسلته.</div>`;
+        return;
+      }
+
+      const filtered = appState.members
+        .filter((m) => m.name.toLowerCase().includes(query) || String(m.phone).toLowerCase().includes(query))
+        .sort((a, b) => Number(a.khatmaId) - Number(b.khatmaId) || Number(a.slotNumber) - Number(b.slotNumber));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="alert alert-error">لا توجد نتائج مطابقة للبحث.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((m) => {
+          const khatma = appState.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
+          const juz = KhatmaDataLayer.calculateJuzForWeek(m.baseJuz, appState.currentWeek);
+          const prog = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
+
+          let badgeHtml = `<span class="status-badge status-none">لم يؤكد العلم</span>`;
+          if (prog.completed) {
+            badgeHtml = `<span class="status-badge status-done">تمت القراءة</span>`;
+          } else if (prog.acknowledged) {
+            badgeHtml = `<span class="status-badge status-ack">علم بالجزء</span>`;
+          }
+
+          return `
+            <div class="member-row">
+              <div class="member-row-head">
+                <strong>${escapeHtml(m.name)}</strong>
+                <span>${escapeHtml(khatma ? khatma.title : "الختمة " + m.khatmaId)} — موضع ${m.slotNumber} — <strong>الجزء ${juz}</strong></span>
+              </div>
+              <div class="member-meta">
+                <span>هاتف مسجل: <strong>${escapeHtml(m.phone)}</strong></span>
+                ${badgeHtml}
+              </div>
+              <div class="phone-edit-bar">
+                <label for="phone_input_${m.id}" style="margin: 0; font-size: 16px;">تعديل الهاتف:</label>
+                <input
+                  id="phone_input_${m.id}"
+                  type="tel"
+                  inputmode="tel"
+                  class="phone-edit-input"
+                  value="${escapeHtml(m.phone)}"
+                />
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  onclick="saveMemberPhoneFromAdmin('${m.id}')"
+                >
+                  حفظ الرقم
+                </button>
+              </div>
+              <div class="phone-edit-bar">
+                <label for="direct_msg_input_${m.id}" style="margin: 0; font-size: 16px;">رسالة للمشترك:</label>
+                <input
+                  id="direct_msg_input_${m.id}"
+                  type="text"
+                  class="phone-edit-input"
+                  style="flex: 1; min-width: 220px;"
+                  placeholder="اكتب رسالة مباشرة إلى ${escapeHtml(m.name)}..."
+                />
+                <button
+                  type="button"
+                  class="btn btn-gold btn-sm"
+                  onclick="sendDirectMessageToMember('${m.id}')"
+                >
+                  إرسال للمشترك
+                </button>
+              </div>
+              <div class="actions-row">
+                <button
+                  type="button"
+                  class="btn btn-amber btn-sm"
+                  onclick="setMemberStatusFromAdmin('${m.id}', 'acknowledged')"
+                >
+                  تعيين: علم بالجزء
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-blue btn-sm"
+                  onclick="setMemberStatusFromAdmin('${m.id}', 'completed')"
+                >
+                  تعيين: تمت القراءة
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  onclick="setMemberStatusFromAdmin('${m.id}', 'none')"
+                >
+                  إلغاء التأكيد
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function saveAdminReply(messageId) {
+      const input = document.getElementById(`admin_reply_${messageId}`);
+      if (!input) return;
+      KhatmaDataLayer.replyToMessage(appState, messageId, input.value);
+      renderAdminMessagesList();
+      renderSubscriberChatThread();
+    }
+
+    function renderAdminMessagesList() {
+      const container = document.getElementById("adminMessagesList");
+      const countEl = document.getElementById("adminMessagesCount");
+      if (!container || !countEl) return;
+
+      countEl.textContent = String(appState.messages.length);
+
+      if (appState.messages.length === 0) {
+        container.innerHTML = `<div class="alert alert-info">لا توجد رسائل مسجلة مع المشتركين حالياً.</div>`;
+        return;
+      }
+
+      container.innerHTML = appState.messages
+        .map((m) => {
+          const isAdminDirect = m.senderType === "admin";
+          const titleText = isAdminDirect
+            ? `رسالة من الإدارة إلى (${escapeHtml(m.targetName || "مشترك")}) — هاتف: ${escapeHtml(m.senderPhone)}`
+            : `${escapeHtml(m.senderName)} (${escapeHtml(m.senderPhone)})`;
+
+          const replySection = !isAdminDirect
+            ? `<div class="phone-edit-bar" style="margin-bottom: 0;">
+                 <input
+                   id="admin_reply_${m.id}"
+                   type="text"
+                   class="phone-edit-input"
+                   style="flex: 1; min-width: 220px;"
+                   placeholder="اكتب رداً للمشترك..."
+                   value="${escapeHtml(m.replyText || "")}"
+                 />
+                 <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminReply('${m.id}')">
+                   حفظ الرد
+                 </button>
+               </div>`
+            : `<div class="member-meta" style="margin: 0; font-size: 14px;">مرسلة مباشرة من الإدارة</div>`;
+
+          return `
+            <div class="member-row">
+              <div class="member-row-head">
+                <strong>${titleText}</strong>
+                <span class="member-meta" style="margin: 0;">الأسبوع ${m.weekNumber} • ${escapeHtml(m.createdAt)}</span>
+              </div>
+              <div style="margin: 8px 0 10px; font-size: 17px;">${escapeHtml(m.text)}</div>
+              ${replySection}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    /* ==================== قائمة الختمات وواتساب والنسخ الاحتياطي ==================== */
+    function loadDigestIntoEditor() {
+      const box = document.getElementById("whatsappMessageBox");
+      if (box) {
+        box.value = KhatmaDataLayer.buildWhatsappDigest(appState);
+      }
+    }
+
+    function saveChangesFromListText() {
+      const box = document.getElementById("whatsappMessageBox");
+      const msgBox = document.getElementById("whatsappActionMessage");
+      const result = KhatmaDataLayer.savePermanentTemplateAndMembers(appState, box ? box.value : "");
+      if (!result.ok) {
+        msgBox.innerHTML = `<div class="alert alert-error">${result.error || "تعذر الحفظ."}</div>`;
+        return;
+      }
+      loadDigestIntoEditor();
+      renderStatusBoardsAndReport();
+      msgBox.innerHTML = `<div class="alert alert-info">تم حفظ النص والتعديلات كقالب دائم للأسابيع القادمة مع تحديث التوزيع.</div>`;
+      renderAdminMembersList();
+      renderSubscriberSection();
+    }
+
+    function copyWhatsappText() {
+      const box = document.getElementById("whatsappMessageBox");
+      const text = box ? box.value : KhatmaDataLayer.buildWhatsappDigest(appState);
+      const msgBox = document.getElementById("whatsappActionMessage");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => {
+            msgBox.innerHTML = `<div class="alert alert-info">تم نسخ كتابة الختمات بنجاح، يمكنك لصقه في واتساب الآن.</div>`;
+          })
+          .catch(() => fallbackCopy(text, msgBox));
+      } else {
+        fallbackCopy(text, msgBox);
+      }
+    }
+
+    function fallbackCopy(text, msgBox) {
+      const area = document.getElementById("whatsappMessageBox");
+      area.focus();
+      area.select();
+      try {
+        document.execCommand("copy");
+        msgBox.innerHTML = `<div class="alert alert-info">تم نسخ كتابة الختمات بنجاح.</div>`;
+      } catch (e) {
+        msgBox.innerHTML = `<div class="alert alert-error">تعذر النسخ التلقائي، يمكنك نسخ النص من المربع مباشرة.</div>`;
+      }
+    }
+
+    function shareToWhatsapp() {
+      const box = document.getElementById("whatsappMessageBox");
+      const text = box ? box.value : KhatmaDataLayer.buildWhatsappDigest(appState);
+      const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function exportBackupJson() {
+      const payload = JSON.stringify(appState, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `khatmat-backup-week-${appState.currentWeek}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById("backupActionMessage").innerHTML =
+        `<div class="alert alert-info">تم تصدير النسخة الاحتياطية بنجاح.</div>`;
+    }
+
+    function triggerImportFile() {
+      document.getElementById("importFileInput").value = "";
+      document.getElementById("importFileInput").click();
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      const msgBox = document.getElementById("backupActionMessage");
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ""));
+          if (!parsed || !Array.isArray(parsed.khatmas) || !Array.isArray(parsed.members)) {
+            msgBox.innerHTML = `<div class="alert alert-error">ملف النسخة الاحتياطية غير صالح.</div>`;
+            return;
+          }
+          parsed.currentWeek = Number.isInteger(parsed.currentWeek) ? parsed.currentWeek : 0;
+          parsed.progressByWeek = parsed.progressByWeek && typeof parsed.progressByWeek === "object"
+            ? parsed.progressByWeek
+            : {};
+          parsed.messages = Array.isArray(parsed.messages) ? parsed.messages : [];
+          parsed.templateConfig = parsed.templateConfig && typeof parsed.templateConfig === "object"
+            ? {
+                preambleLines: Array.isArray(parsed.templateConfig.preambleLines)
+                  ? parsed.templateConfig.preambleLines
+                  : [...DEFAULT_PREAMBLE_LINES],
+                postambleLines: Array.isArray(parsed.templateConfig.postambleLines)
+                  ? parsed.templateConfig.postambleLines
+                  : [...DEFAULT_POSTAMBLE_LINES]
+              }
+            : {
+                preambleLines: [...DEFAULT_PREAMBLE_LINES],
+                postambleLines: [...DEFAULT_POSTAMBLE_LINES]
+              };
+          appState = parsed;
+          KhatmaDataLayer.saveState(appState);
+          msgBox.innerHTML = `<div class="alert alert-info">تم استيراد النسخة الاحتياطية بنجاح.</div>`;
+          renderAll();
+        } catch (err) {
+          msgBox.innerHTML = `<div class="alert alert-error">تعذر قراءة ملف النسخة الاحتياطية.</div>`;
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      const confirmed = confirm("هل أنت متأكد من إعادة الضبط إلى القائمة الأصلية ليوم الخميس 10/12/2026؟");
+      if (!confirmed) return;
+      appState = KhatmaDataLayer.resetToSeed();
+      activeReportType = null;
+      document.getElementById("backupActionMessage").innerHTML =
+        `<div class="alert alert-info">تمت إعادة الضبط إلى القائمة الأصلية بنجاح.</div>`;
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      renderWeekHeader();
+      renderSubscriberSection();
+      if (!document.getElementById("adminView").classList.contains("hidden")) {
+        renderAdminSection();
+      }
+    }
+
+    initAudioListeners();
+    renderAll();
+  </script>
+</body>
+</html>
