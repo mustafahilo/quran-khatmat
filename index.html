@@ -847,6 +847,9 @@
           class="editable-list"
           style="margin-top: 10px;"
           aria-label="قائمة الختمات والتبليغات الأسبوعية"
+          oninput="isEditingWhatsappBox = true;"
+          onfocus="isEditingWhatsappBox = true;"
+          onblur="isEditingWhatsappBox = false;"
         ></textarea>
 
         <div class="admin-single-bar-actions">
@@ -954,7 +957,7 @@
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R5w8H9E_o165kLCzCzaZ7w_U2qwHbKI";
     const REST_BASE = `${SUPABASE_URL}/rest/v1`;
 
-    const STORAGE_KEY = "quran_khatmat_actual_v5";
+    const STORAGE_KEY = "quran_khatmat_actual_v6";
     const SESSION_ROLE_KEY = "quran_khatmat_session_role_v1";
     const SAVED_PHONE_KEY = "quran_khatmat_subscriber_phone_v1";
     const JUZ_CACHE_PREFIX = "quran_juz_text_v1_";
@@ -1178,7 +1181,10 @@
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) {
-            const prevRaw = localStorage.getItem("quran_khatmat_actual_v4") || localStorage.getItem("quran_khatmat_actual_v3");
+            const prevRaw =
+              localStorage.getItem("quran_khatmat_actual_v5") ||
+              localStorage.getItem("quran_khatmat_actual_v4") ||
+              localStorage.getItem("quran_khatmat_actual_v3");
             const seed = prevRaw ? normalizeLoadedState(JSON.parse(prevRaw)) : getInitialSeedState();
             this.saveLocalState(seed);
             return seed;
@@ -1219,27 +1225,35 @@
           }));
           await SupabaseClient.upsert("khatmat", khatmaRows, "id");
 
-          const uniquePhones = new Map();
+          const slotsByPhone = new Map();
           state.members.forEach((m) => {
             const cleanPhone = this.normalizePhone(m.phone);
             if (!cleanPhone) return;
-            if (!uniquePhones.has(cleanPhone)) {
-              uniquePhones.set(cleanPhone, {
-                id: `sub_${cleanPhone}`,
-                phone: cleanPhone,
-                full_name: m.name,
-                notes: JSON.stringify({
-                  khatmaId: m.khatmaId,
-                  slotNumber: m.slotNumber,
-                  baseJuz: m.baseJuz,
-                  memberId: m.id
-                }),
-                is_active: true
+            if (!slotsByPhone.has(cleanPhone)) {
+              slotsByPhone.set(cleanPhone, {
+                name: m.name,
+                items: []
               });
             }
+            slotsByPhone.get(cleanPhone).items.push({
+              khatmaId: m.khatmaId,
+              slotNumber: m.slotNumber,
+              baseJuz: m.baseJuz,
+              memberId: m.id
+            });
           });
 
-          const subscriberRows = Array.from(uniquePhones.values());
+          const subscriberRows = [];
+          slotsByPhone.forEach((entry, cleanPhone) => {
+            subscriberRows.push({
+              id: `sub_${cleanPhone}`,
+              phone: cleanPhone,
+              full_name: entry.name,
+              notes: JSON.stringify(entry.items),
+              is_active: true
+            });
+          });
+
           if (subscriberRows.length > 0) {
             await SupabaseClient.upsert("subscribers", subscriberRows, "phone");
           }
@@ -1296,12 +1310,12 @@
             id: `sub_${cleanPhone}`,
             phone: cleanPhone,
             full_name: member.name,
-            notes: JSON.stringify({
+            notes: JSON.stringify([{
               khatmaId: member.khatmaId,
               slotNumber: member.slotNumber,
               baseJuz: member.baseJuz,
               memberId: member.id
-            }),
+            }]),
             is_active: true
           }], "phone");
           setSyncBadge("online", "متصل · SB");
@@ -1458,7 +1472,15 @@
                 meta = sub.notes ? JSON.parse(sub.notes) : null;
               } catch (e) {}
 
-              if (meta && meta.memberId) {
+              if (Array.isArray(meta)) {
+                meta.forEach((item) => {
+                  const found = item && item.memberId ? members.find((m) => m.id === item.memberId) : null;
+                  if (found) {
+                    found.phone = cleanPhone;
+                    if (sub.full_name) found.name = sub.full_name;
+                  }
+                });
+              } else if (meta && meta.memberId) {
                 const found = members.find((m) => m.id === meta.memberId);
                 if (found) {
                   found.phone = cleanPhone;
@@ -1474,7 +1496,6 @@
             });
           }
 
-          // دمج ذكي للحالات بحيث لا تُمسح التأكيدات المحلية غير المرفوعة بعد
           const mergedProgress = JSON.parse(JSON.stringify(currentLocal.progressByWeek || {}));
           if (Array.isArray(dbParts)) {
             dbParts.forEach((part) => {
@@ -1579,10 +1600,26 @@
         return String(phone || "").replace(/\s+/g, "").trim();
       },
 
+      // إرجاع جميع المواضع المكلف بها نفس المشترك (سواء بنفس الرقم أو بنفس الاسم الموحّد)
       findMembersByPhone(state, phoneInput) {
         const clean = this.normalizePhone(phoneInput);
         if (!clean) return [];
-        return state.members.filter((m) => this.normalizePhone(m.phone) === clean);
+        const directMatches = state.members.filter((m) => this.normalizePhone(m.phone) === clean);
+        if (directMatches.length === 0) return [];
+
+        const matchedNames = new Set(
+          directMatches.map((m) => String(m.name || "").replace(/\s+/g, " ").trim())
+        );
+
+        const allMatches = state.members.filter((m) => {
+          const samePhone = this.normalizePhone(m.phone) === clean;
+          const sameName = matchedNames.has(String(m.name || "").replace(/\s+/g, " ").trim());
+          return samePhone || sameName;
+        });
+
+        return allMatches.sort(
+          (a, b) => Number(a.khatmaId) - Number(b.khatmaId) || Number(a.slotNumber) - Number(b.slotNumber)
+        );
       },
 
       updateMemberPhone(state, memberId, newPhoneInput) {
@@ -1964,6 +2001,7 @@
     let currentPlayingAyahIndex = 0;
     let isAutoPlayingJuz = false;
     let expandedMessageId = null;
+    let isEditingWhatsappBox = false;
 
     function stopAudioPlaybackCompletely() {
       isAutoPlayingJuz = false;
@@ -2019,6 +2057,7 @@
       sessionRole = "";
       activeSubscriberPhone = "";
       activeReaderJuz = null;
+      isEditingWhatsappBox = false;
       localStorage.removeItem(SESSION_ROLE_KEY);
       localStorage.removeItem(SAVED_PHONE_KEY);
       document.getElementById("unifiedLoginMessage").innerHTML = "";
@@ -2027,10 +2066,11 @@
 
     function changeWeek(delta) {
       if (sessionRole !== "admin") return;
+      isEditingWhatsappBox = false;
       appState.currentWeek = Number(appState.currentWeek) + Number(delta);
       KhatmaDataLayer.saveState(appState);
       KhatmaDataLayer.pushFullStateToSupabase(appState);
-      renderAll();
+      renderAll(true);
     }
 
     function renderHeaderDateAndRole() {
@@ -2255,9 +2295,12 @@
       const container = document.getElementById("subscriberChatThread");
       if (!container || !activeSubscriberPhone) return;
 
-      const cleanActivePhone = KhatmaDataLayer.normalizePhone(activeSubscriberPhone);
-      const myMessages = appState.messages.filter(
-        (m) => KhatmaDataLayer.normalizePhone(m.senderPhone) === cleanActivePhone
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      const knownPhones = new Set(matches.map((m) => KhatmaDataLayer.normalizePhone(m.phone)));
+      knownPhones.add(KhatmaDataLayer.normalizePhone(activeSubscriberPhone));
+
+      const myMessages = appState.messages.filter((m) =>
+        knownPhones.has(KhatmaDataLayer.normalizePhone(m.senderPhone))
       );
 
       if (myMessages.length === 0) {
@@ -2366,7 +2409,7 @@
         .map(
           (juzNum) => `
             <button type="button" class="btn btn-primary btn-reader-wide" onclick="openEmbeddedJuz(${juzNum})">
-              قراءة واستماع من الموبايل${uniqueJuzList.length > 1 ? ` (الجزء ${juzNum})` : ""}
+              قراءة واستماع من الموبايل${uniqueJuzList.length > 1 ? ` — الجزء ${juzNum}` : ""}
             </button>
           `
         )
@@ -2375,14 +2418,16 @@
       renderSubscriberChatThread();
     }
 
-    function renderAdminSection() {
+    function renderAdminSection(forceEditorSync = false) {
       const admView = document.getElementById("adminView");
       if (sessionRole !== "admin") {
         admView.classList.add("hidden");
         return;
       }
       admView.classList.remove("hidden");
-      loadDigestIntoEditor();
+      if (forceEditorSync || !isEditingWhatsappBox) {
+        loadDigestIntoEditor();
+      }
       renderStatusBoardsAndReport();
       renderAdminMembersList();
       renderAdminMessagesList();
@@ -2688,6 +2733,7 @@
     function saveChangesFromListText() {
       const box = document.getElementById("whatsappMessageBox");
       const msgBox = document.getElementById("whatsappActionMessage");
+      isEditingWhatsappBox = false;
       const result = KhatmaDataLayer.savePermanentTemplateAndMembers(appState, box ? box.value : "");
       if (!result.ok) {
         msgBox.innerHTML = `<div class="alert alert-error">${result.error || "تعذر الحفظ."}</div>`;
@@ -2766,11 +2812,12 @@
             msgBox.innerHTML = `<div class="alert alert-error">الملف غير صالح.</div>`;
             return;
           }
+          isEditingWhatsappBox = false;
           appState = normalizeLoadedState(parsed);
           KhatmaDataLayer.saveState(appState);
           KhatmaDataLayer.pushFullStateToSupabase(appState);
           msgBox.innerHTML = `<div class="alert alert-info">تم الاستيراد.</div>`;
-          renderAll();
+          renderAll(true);
         } catch (err) {
           msgBox.innerHTML = `<div class="alert alert-error">تعذر قراءة الملف.</div>`;
         }
@@ -2786,7 +2833,7 @@
         .replace(/"/g, "&quot;");
     }
 
-    function renderAll() {
+    function renderAll(forceEditorSync = false) {
       const loginCard = document.getElementById("unifiedLoginCard");
       const sessionBar = document.getElementById("sessionFooterBar");
       const hasActiveSession =
@@ -2802,17 +2849,17 @@
 
       renderHeaderDateAndRole();
       renderSubscriberSection();
-      renderAdminSection();
+      renderAdminSection(forceEditorSync);
     }
 
     async function refreshSyncNow() {
       const synced = await KhatmaDataLayer.pullStateFromSupabase(appState);
       appState = synced;
-      renderAll();
+      renderAll(false);
     }
 
     initAudioListeners();
-    renderAll();
+    renderAll(true);
     refreshSyncNow();
 
     setInterval(() => {
