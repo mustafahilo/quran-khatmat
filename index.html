@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>الختمات القرآنية المباركة</title>
   <meta name="theme-color" content="#1b4332" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="الختمات المباركة" />
@@ -928,9 +929,10 @@
       </div>
 
       <div class="card">
-        <h2 class="card-title">النسخ الاحتياطي والاستيراد</h2>
+        <h2 class="card-title">النسخ الاحتياطي وتصدير البيانات</h2>
         <div class="actions-row">
-          <button class="btn btn-outline btn-sm" type="button" onclick="exportBackupJson()">تصدير نسخة</button>
+          <button class="btn btn-primary btn-sm" type="button" onclick="exportNamesAndPhonesCsv()">تصدير الأسماء والأرقام (CSV)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="exportBackupJson()">تصدير نسخة (JSON)</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="triggerImportFile()">استيراد نسخة</button>
           <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
         </div>
@@ -958,6 +960,7 @@
     const REST_BASE = `${SUPABASE_URL}/rest/v1`;
 
     const STORAGE_KEY = "quran_khatmat_actual_v8";
+    const SAFETY_SNAPSHOT_KEY = "quran_khatmat_safety_snapshot_v1";
     const SESSION_ROLE_KEY = "quran_khatmat_session_role_v1";
     const SAVED_PHONE_KEY = "quran_khatmat_subscriber_phone_v1";
     const JUZ_CACHE_PREFIX = "quran_juz_text_v1_";
@@ -1121,6 +1124,15 @@
       return String(name || "").replace(/\s+/g, " ").trim();
     }
 
+    function saveSafetySnapshot(state) {
+      try {
+        localStorage.setItem(SAFETY_SNAPSHOT_KEY, JSON.stringify({
+          savedAt: Date.now(),
+          state
+        }));
+      } catch (e) {}
+    }
+
     function getInitialSeedState() {
       const khatmas = [];
       const members = [];
@@ -1239,6 +1251,66 @@
       };
     }
 
+    function buildDeduplicatedSubscriberRows(state) {
+      const slotsByPhone = new Map();
+      state.members.forEach((m) => {
+        const cleanPhone = KhatmaDataLayer.normalizePhone(m.phone);
+        if (!cleanPhone) return;
+        if (!slotsByPhone.has(cleanPhone)) {
+          slotsByPhone.set(cleanPhone, {
+            name: m.name,
+            items: []
+          });
+        }
+        slotsByPhone.get(cleanPhone).items.push({
+          khatmaId: m.khatmaId,
+          slotNumber: m.slotNumber,
+          baseJuz: m.baseJuz,
+          memberId: m.id
+        });
+      });
+
+      const rows = [];
+      slotsByPhone.forEach((entry, cleanPhone) => {
+        rows.push({
+          id: `sub_${cleanPhone}`,
+          phone: cleanPhone,
+          full_name: entry.name,
+          notes: JSON.stringify(entry.items),
+          is_active: true
+        });
+      });
+      return rows;
+    }
+
+    async function safeSyncSubscribersTable(state) {
+      const subscriberRows = buildDeduplicatedSubscriberRows(state);
+      if (subscriberRows.length === 0) return true;
+
+      // محاولة تحديث كل مشترك حسب رقم الهاتف الفريد لتجنب تعارض 409 مع القيود القديمة
+      let anyError = false;
+      for (const row of subscriberRows) {
+        try {
+          const existing = await SupabaseClient.select(
+            "subscribers",
+            `select=id,phone&phone=eq.${encodeURIComponent(row.phone)}`
+          );
+          if (Array.isArray(existing) && existing.length > 0) {
+            await SupabaseClient.patch(
+              "subscribers",
+              `phone=eq.${encodeURIComponent(row.phone)}`,
+              { full_name: row.full_name, notes: row.notes, is_active: true }
+            );
+          } else {
+            await SupabaseClient.upsert("subscribers", [row], "id");
+          }
+        } catch (err) {
+          anyError = true;
+        }
+      }
+      return !anyError;
+    }
+
     const KhatmaDataLayer = {
       loadLocalState() {
         try {
@@ -1293,10 +1365,12 @@
       async pushFullStateToSupabase(state) {
         isSyncLocked = true;
         setSyncBadge("syncing", "مزامنة...");
+        saveSafetySnapshot(state);
         try {
           state.updatedAt = Date.now();
           this.saveLocalState(state);
 
+          // 1. المرجع الموحد الأساسي (الأسماء، الشواغر، الأرقام المخصصة، والأسبوع)
           const metaJson = this.buildSharedMetaPayload(state);
           const khatmaRows = state.khatmas.map((k, idx) => ({
             id: `khatma-${k.id}`,
@@ -1307,41 +1381,10 @@
           }));
           await SupabaseClient.upsert("khatmat", khatmaRows, "id");
 
-          const slotsByPhone = new Map();
-          state.members.forEach((m) => {
-            const cleanPhone = this.normalizePhone(m.phone);
-            if (!cleanPhone) return;
-            if (!slotsByPhone.has(cleanPhone)) {
-              slotsByPhone.set(cleanPhone, {
-                name: m.name,
-                items: []
-              });
-            }
-            slotsByPhone.get(cleanPhone).items.push({
-              khatmaId: m.khatmaId,
-              slotNumber: m.slotNumber,
-              baseJuz: m.baseJuz,
-              memberId: m.id
-            });
-          });
+          // 2. تحديث جدول المشتركين بأمان دون إيقاف الحفظ عند تعارض قيد سابق
+          await safeSyncSubscribersTable(state).catch(() => {});
 
-          const subscriberRows = [];
-          slotsByPhone.forEach((entry, cleanPhone) => {
-            subscriberRows.push({
-              id: `sub_${cleanPhone}`,
-              phone: cleanPhone,
-              full_name: entry.name,
-              notes: JSON.stringify(entry.items),
-              is_active: true
-            });
-          });
-
-          if (subscriberRows.length > 0) {
-            await SupabaseClient.upsert("subscribers", subscriberRows, "id").catch(() =>
-              SupabaseClient.upsert("subscribers", subscriberRows, "phone").catch(() => {})
-            );
-          }
-
+          // 3. تحديث الأجزاء وحالات القراءة
           const partRows = [];
           const activeWeeks = new Set([String(state.currentWeek), ...Object.keys(state.progressByWeek || {})]);
 
@@ -1412,6 +1455,7 @@
         const cleanOld = this.normalizePhone(oldPhone);
         isSyncLocked = true;
         setSyncBadge("syncing", "مزامنة...");
+        saveSafetySnapshot(state);
         try {
           state.updatedAt = Date.now();
           this.saveLocalState(state);
@@ -1427,7 +1471,7 @@
           }));
           await SupabaseClient.upsert("khatmat", khatmaRows, "id");
 
-          // 2. تحديث جدول subscribers
+          // 2. تحديث جدول subscribers بأمان بدون تعارض 409
           const sameNameMembers = state.members.filter(
             (m) => normalizeNameKey(m.name) === normalizeNameKey(targetMember.name)
           );
@@ -1440,27 +1484,35 @@
             }))
           );
 
-          if (cleanOld && cleanOld !== cleanNew) {
-            await SupabaseClient.patch(
+          try {
+            const existingByName = await SupabaseClient.select(
               "subscribers",
-              `phone=eq.${encodeURIComponent(cleanOld)}`,
-              { phone: cleanNew, full_name: targetMember.name, notes: notesPayload, is_active: true }
-            ).catch(() => {});
+              `select=id,phone&full_name=eq.${encodeURIComponent(targetMember.name)}`
+            );
+            if (Array.isArray(existingByName) && existingByName.length > 0) {
+              await SupabaseClient.patch(
+                "subscribers",
+                `full_name=eq.${encodeURIComponent(targetMember.name)}`,
+                { phone: cleanNew, notes: notesPayload, is_active: true }
+              );
+            } else {
+              await SupabaseClient.upsert("subscribers", [{
+                id: `sub_${cleanNew}`,
+                phone: cleanNew,
+                full_name: targetMember.name,
+                notes: notesPayload,
+                is_active: true
+              }], "id");
+            }
+          } catch (e) {
+            if (cleanOld && cleanOld !== cleanNew) {
+              await SupabaseClient.patch(
+                "subscribers",
+                `phone=eq.${encodeURIComponent(cleanOld)}`,
+                { phone: cleanNew, full_name: targetMember.name, notes: notesPayload, is_active: true }
+              ).catch(() => {});
+            }
           }
-
-          await SupabaseClient.patch(
-            "subscribers",
-            `full_name=eq.${encodeURIComponent(targetMember.name)}`,
-            { phone: cleanNew, notes: notesPayload, is_active: true }
-          ).catch(() => {});
-
-          await SupabaseClient.upsert("subscribers", [{
-            id: `sub_${cleanNew}`,
-            phone: cleanNew,
-            full_name: targetMember.name,
-            notes: notesPayload,
-            is_active: true
-          }], "id").catch(() => {});
 
           // 3. تحديث subscriber_phone في khatma_parts للأسبوع الحالي
           for (const m of sameNameMembers) {
@@ -1635,10 +1687,8 @@
             return { id, title: row.title || `الختمة ${id}` };
           });
 
-          // اعتماد قائمة الأعضاء القادمة من السحابة لتوحيد الأسماء والشواغر بين جميع الأجهزة
           let members = cloudMembers ? cloudMembers : currentLocal.members.map((m) => ({ ...m }));
 
-          // دمج الأرقام غير الافتراضية من جدول subscribers
           if (Array.isArray(dbSubscribers) && dbSubscribers.length > 0) {
             dbSubscribers.forEach((sub) => {
               const cleanPhone = this.normalizePhone(sub.phone);
@@ -1652,7 +1702,6 @@
             });
           }
 
-          // تطبيق الأرقام الموحدة على قائمة الأعضاء
           applyCustomPhonesToMembers(members, mergedCustomPhones);
 
           const mergedProgress = JSON.parse(JSON.stringify(currentLocal.progressByWeek || {}));
@@ -1791,6 +1840,7 @@
           return { ok: false, error: "العضو غير موجود." };
         }
 
+        saveSafetySnapshot(state);
         const oldPhone = target.phone;
         const targetNameKey = normalizeNameKey(target.name);
         if (!state.customPhones) state.customPhones = {};
@@ -2031,6 +2081,7 @@
       },
 
       async savePermanentTemplateAndMembers(state, rawText) {
+        saveSafetySnapshot(state);
         const lines = String(rawText || "").split(/\r?\n/);
 
         const khatmaMatchers = [
@@ -2978,6 +3029,34 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
     }
 
+    function exportNamesAndPhonesCsv() {
+      const uniqueMap = new Map();
+      (appState.members || []).forEach((m) => {
+        const name = String(m.name || "").trim();
+        const phone = String(m.phone || "").trim();
+        if (name && name !== "شاغر" && !uniqueMap.has(name)) {
+          uniqueMap.set(name, phone);
+        }
+      });
+
+      const rows = [["الاسم", "رقم الهاتف"], ...Array.from(uniqueMap.entries())];
+      const csvContent = "\uFEFF" + rows
+        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "اسماء_وارقام_المشتركين.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById("backupActionMessage").innerHTML =
+        `<div class="alert alert-info">تم تصدير ${uniqueMap.size} مشتركاً إلى ملف CSV.</div>`;
+    }
+
     function exportBackupJson() {
       const payload = JSON.stringify(appState, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
@@ -3010,6 +3089,7 @@
             msgBox.innerHTML = `<div class="alert alert-error">الملف غير صالح.</div>`;
             return;
           }
+          saveSafetySnapshot(appState);
           isEditingWhatsappBox = false;
           isEditingPhoneInput = false;
           appState = normalizeLoadedState(parsed);
