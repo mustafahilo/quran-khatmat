@@ -1214,6 +1214,29 @@
       });
     }
 
+    function mergeProgressRecords(baseProg, incomingProg) {
+      const result = JSON.parse(JSON.stringify(baseProg || {}));
+      if (!incomingProg || typeof incomingProg !== "object") return result;
+
+      Object.entries(incomingProg).forEach(([wk, weekMap]) => {
+        if (!weekMap || typeof weekMap !== "object") return;
+        if (!result[wk]) result[wk] = {};
+
+        Object.entries(weekMap).forEach(([memberId, statusObj]) => {
+          if (!statusObj || typeof statusObj !== "object") return;
+          const prev = result[wk][memberId] || { acknowledged: false, completed: false };
+          const nextCompleted = Boolean(statusObj.completed);
+          const nextAck = nextCompleted || Boolean(statusObj.acknowledged);
+          result[wk][memberId] = {
+            acknowledged: prev.acknowledged || nextAck,
+            completed: prev.completed || nextCompleted
+          };
+        });
+      });
+
+      return result;
+    }
+
     function normalizeLoadedState(parsed) {
       const seed = getInitialSeedState();
       if (!parsed || typeof parsed !== "object") return seed;
@@ -1310,7 +1333,6 @@
         await SupabaseClient.upsert("subscribers", subscriberRows, "id");
         return true;
       } catch (e) {
-        // مزامنة متوازية سريعة للأرقام دون إطالة الانتظار
         const tasks = subscriberRows.map((row) =>
           SupabaseClient.patch(
             "subscribers",
@@ -1361,6 +1383,7 @@
           currentWeek: state.currentWeek,
           updatedAt: state.updatedAt || Date.now(),
           customPhones: state.customPhones || {},
+          progressByWeek: state.progressByWeek || {},
           members: state.members.map((m) => ({
             id: m.id,
             name: m.name,
@@ -1382,7 +1405,6 @@
           state.updatedAt = Date.now();
           this.saveLocalState(state);
 
-          // 1. حفظ المرجع الأساسي الموحد في جدول khatmat
           const metaJson = this.buildSharedMetaPayload(state);
           const khatmaRows = state.khatmas.map((k, idx) => ({
             id: `khatma-${k.id}`,
@@ -1393,7 +1415,6 @@
           }));
           await SupabaseClient.upsert("khatmat", khatmaRows, "id");
 
-          // 2. تجهيز صفوف الأجزاء وحالات القراءة
           const partRows = [];
           const activeWeeks = new Set([String(state.currentWeek), ...Object.keys(state.progressByWeek || {})]);
 
@@ -1442,7 +1463,6 @@
             }
           });
 
-          // تشغيل مزامنة الأجزاء ومزامنة المشتركين بالتوازي لتقليل زمن الانتظار
           const tasks = [];
           if (partRows.length > 0) {
             tasks.push(SupabaseClient.upsert("khatma_parts", partRows, "id"));
@@ -1473,7 +1493,6 @@
           state.updatedAt = Date.now();
           this.saveLocalState(state);
 
-          // 1. حفظ الأرقام المخصصة وقائمة الأعضاء المحدثة في جدول khatmat الموحد
           const metaJson = this.buildSharedMetaPayload(state);
           const khatmaRows = state.khatmas.map((k, idx) => ({
             id: `khatma-${k.id}`,
@@ -1484,7 +1503,6 @@
           }));
           await SupabaseClient.upsert("khatmat", khatmaRows, "id");
 
-          // 2. تحديث الأجزاء وsubscribers بالتوازي دون إبطاء أو رسائل تعثر مضللة
           const samePhoneMembers = state.members.filter(
             (m) => this.normalizePhone(m.phone) === cleanNew || m.id === targetMember.id
           );
@@ -1537,15 +1555,38 @@
 
         setSyncBadge("syncing", "مزامنة...");
         try {
-          await SupabaseClient.upsert("khatma_parts", [{
-            id: `part_w${weekNumber}_k${member.khatmaId}_s${member.slotNumber}`,
-            khatma_id: `khatma-${member.khatmaId}`,
-            part_number: juzNum,
-            subscriber_phone: cleanPhone,
-            subscriber_name: member.name,
-            notified_status: notifiedStatus,
-            read_status: readStatus
-          }], "id");
+          const metaJson = this.buildSharedMetaPayload(state);
+          const khatmaIdText = `khatma-${member.khatmaId}`;
+          const matchingKhatma = state.khatmas.find((k) => Number(k.id) === Number(member.khatmaId));
+
+          const syncTasks = [
+            SupabaseClient.upsert("khatma_parts", [{
+              id: `part_w${weekNumber}_k${member.khatmaId}_s${member.slotNumber}`,
+              khatma_id: khatmaIdText,
+              part_number: juzNum,
+              subscriber_phone: cleanPhone,
+              subscriber_name: member.name,
+              notified_status: notifiedStatus,
+              read_status: readStatus
+            }], "id"),
+            SupabaseClient.patch(
+              "khatmat",
+              `id=eq.${encodeURIComponent("khatma-1")}`,
+              { week_label: metaJson }
+            ).catch(() => null)
+          ];
+
+          if (matchingKhatma && matchingKhatma.id !== 1) {
+            syncTasks.push(
+              SupabaseClient.patch(
+                "khatmat",
+                `id=eq.${encodeURIComponent(khatmaIdText)}`,
+                { week_label: metaJson }
+              ).catch(() => null)
+            );
+          }
+
+          await Promise.all(syncTasks);
 
           delete state.pendingProgressIds[pendingKey];
           this.saveLocalState(state);
@@ -1635,29 +1676,34 @@
 
           const mergedCustomPhones = { ...(currentLocal.customPhones || {}) };
           let cloudMembers = null;
+          let cloudProgress = {};
 
-          const firstKhatma = dbKhatmat[0];
-          if (firstKhatma && firstKhatma.week_label) {
+          dbKhatmat.forEach((row) => {
+            if (!row || !row.week_label) return;
             try {
-              const meta = JSON.parse(firstKhatma.week_label);
-              if (meta && typeof meta === "object") {
+              const meta = JSON.parse(row.week_label);
+              if (!meta || typeof meta !== "object") return;
+              if (Number(meta.updatedAt) && Number(meta.updatedAt) >= cloudUpdatedAt) {
+                cloudUpdatedAt = Number(meta.updatedAt);
                 if (Number.isInteger(meta.currentWeek)) currentWeek = meta.currentWeek;
-                if (Number(meta.updatedAt)) cloudUpdatedAt = Number(meta.updatedAt);
-                if (Array.isArray(meta.preambleLines)) templateConfig.preambleLines = meta.preambleLines;
-                if (Array.isArray(meta.postambleLines)) templateConfig.postambleLines = meta.postambleLines;
-                if (meta.customPhones && typeof meta.customPhones === "object") {
-                  Object.entries(meta.customPhones).forEach(([k, v]) => {
-                    if (v && String(v).trim()) {
-                      mergedCustomPhones[k] = String(v).replace(/\s+/g, "").trim();
-                    }
-                  });
-                }
-                if (Array.isArray(meta.members) && meta.members.length > 0) {
-                  cloudMembers = meta.members.map((m) => ({ ...m }));
-                }
+              }
+              if (Array.isArray(meta.preambleLines)) templateConfig.preambleLines = meta.preambleLines;
+              if (Array.isArray(meta.postambleLines)) templateConfig.postambleLines = meta.postambleLines;
+              if (meta.customPhones && typeof meta.customPhones === "object") {
+                Object.entries(meta.customPhones).forEach(([k, v]) => {
+                  if (v && String(v).trim()) {
+                    mergedCustomPhones[k] = String(v).replace(/\s+/g, "").trim();
+                  }
+                });
+              }
+              if (Array.isArray(meta.members) && meta.members.length > 0 && !cloudMembers) {
+                cloudMembers = meta.members.map((m) => ({ ...m }));
+              }
+              if (meta.progressByWeek && typeof meta.progressByWeek === "object") {
+                cloudProgress = mergeProgressRecords(cloudProgress, meta.progressByWeek);
               }
             } catch (e) {}
-          }
+          });
 
           const khatmas = dbKhatmat.map((row, index) => {
             const numMatch = String(row.id || "").match(/(\d+)$/);
@@ -1694,7 +1740,8 @@
 
           applyCustomPhonesToMembers(members, mergedCustomPhones);
 
-          const mergedProgress = JSON.parse(JSON.stringify(currentLocal.progressByWeek || {}));
+          let mergedProgress = mergeProgressRecords(currentLocal.progressByWeek || {}, cloudProgress);
+
           if (Array.isArray(dbParts)) {
             dbParts.forEach((part) => {
               const idMatch = String(part.id || "").match(/^part_w(-?\d+)_k(\d+)_s(\d+)$/);
@@ -1715,9 +1762,11 @@
               if (!mergedProgress[wk]) mergedProgress[wk] = {};
               const dbCompleted = part.read_status === "تمت القراءة" || part.notified_status === "تمت القراءة";
               const dbAcknowledged = dbCompleted || part.notified_status === "علم بالتبليغ" || part.notified_status === "تم التبليغ";
+              const prev = mergedProgress[wk][member.id] || { acknowledged: false, completed: false };
+
               mergedProgress[wk][member.id] = {
-                acknowledged: dbAcknowledged,
-                completed: dbCompleted
+                acknowledged: prev.acknowledged || dbAcknowledged,
+                completed: prev.completed || dbCompleted
               };
             });
           }
@@ -1837,7 +1886,6 @@
         if (!state.customPhones) state.customPhones = {};
         state.customPhones[memberId] = cleanPhone;
 
-        // إذا لم يكن هناك رقم مخصص مسبق لاسم العضو، نضبطه أيضاً ليسهل العثور عليه
         const targetNameKey = normalizeNameKey(target.name);
         if (!state.customPhones[`name:${targetNameKey}`]) {
           state.customPhones[`name:${targetNameKey}`] = cleanPhone;
@@ -2751,13 +2799,6 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(currentReportText)}`, "_blank", "noopener,noreferrer");
     }
 
-    function setMemberStatusFromAdmin(memberId, mode) {
-      KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, memberId, mode);
-      renderAdminMembersList();
-      renderStatusBoardsAndReport();
-      renderSubscriberSection();
-    }
-
     async function saveMemberPhoneFromAdmin(memberId) {
       const inputEl = document.getElementById(`phone_input_${memberId}`);
       const feedbackEl = document.getElementById("memberEditFeedback");
@@ -2872,17 +2913,6 @@
                 />
                 <button type="button" class="btn btn-gold btn-sm" onclick="sendDirectMessageToMember('${m.id}')">
                   إرسال
-                </button>
-              </div>
-              <div class="actions-row" style="margin-top: 8px;">
-                <button type="button" class="btn btn-amber btn-sm" onclick="setMemberStatusFromAdmin('${m.id}', 'acknowledged')">
-                  علم بالجزء
-                </button>
-                <button type="button" class="btn btn-blue btn-sm" onclick="setMemberStatusFromAdmin('${m.id}', 'completed')">
-                  تمت القراءة
-                </button>
-                <button type="button" class="btn btn-outline btn-sm" onclick="setMemberStatusFromAdmin('${m.id}', 'none')">
-                  إلغاء
                 </button>
               </div>
             </div>
