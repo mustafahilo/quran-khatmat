@@ -33,7 +33,7 @@
       --danger: #8b2635;
       --danger-soft: #fdf2f4;
       --success: #1f5e3b;
-      --radius: 14px;
+      --radius: 13px;
     }
 
     * {
@@ -47,14 +47,14 @@
       background-color: var(--ivory);
       color: var(--text-main);
       font-family: "Tahoma", "Segoe UI", "Arial", sans-serif;
-      font-size: 17px;
-      line-height: 1.55;
+      font-size: 14px;
+      line-height: 1.4;
     }
 
     @keyframes welcomeFadeIn {
       from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(5px);
       }
       to {
         opacity: 1;
@@ -63,86 +63,60 @@
     }
 
     .welcome-anim {
-      animation: welcomeFadeIn 0.4s ease-out;
+      animation: welcomeFadeIn 0.35s ease-out;
     }
 
     .app-container {
       max-width: 820px;
       margin: 0 auto;
-      padding: 12px 12px 84px;
+      padding: 7px 8px 72px;
     }
 
+    /* الترويسة المضغوطة */
     .header {
       background-color: var(--white);
       border: 1px solid var(--border);
       border-bottom: 3px solid var(--gold);
       border-radius: var(--radius);
-      padding: 12px 14px;
-      margin-bottom: 12px;
+      padding: 7px 10px;
+      margin-bottom: 7px;
+      box-shadow: 0 2px 6px rgba(27, 67, 50, 0.05);
     }
 
     .header-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 7px;
     }
 
-    .brand {
+    .brand-right-col {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .mushaf-icon {
-      width: 36px;
-      height: 36px;
+      gap: 2px;
       flex-shrink: 0;
     }
 
-    .brand-title {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--green-dark);
-      line-height: 1.25;
-    }
-
-    .brand-subtitle {
-      margin: 2px 0 0;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--green-mid);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .header-meta-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 8px;
-      padding-top: 7px;
-      border-top: 1px dashed var(--border);
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--green-dark);
+    .mushaf-icon {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
     }
 
     .sync-status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 9.5px;
       font-weight: 700;
-      padding: 3px 9px;
+      padding: 1px 6px;
+      margin: 0;
       border-radius: 999px;
       background-color: var(--green-soft);
       color: var(--green-dark);
       border: 1px solid var(--green-border);
+      line-height: 1.25;
       flex-shrink: 0;
     }
 
@@ -158,37 +132,238 @@
       border-color: var(--danger);
     }
 
+    .brand-center {
+      flex: 1;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green-dark);
+      line-height: 1.22;
+    }
+
+    .brand-subtitle {
+      margin: 1px 0 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--green-mid);
+      line-height: 1.22;
+    }
+
+    .qibla-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      min-height: 34px;
+      border-radius: 9px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, var(--gold-soft), #efe3c4);
+      color: var(--green-dark);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .qibla-trigger-btn:hover {
+      background: #e9d9b2;
+    }
+
+    .qibla-btn-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .header-meta-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .header-user-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+    }
+
+    .welcome-tiny-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.15;
+    }
+
+    .header-role-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--green-dark);
+      line-height: 1.2;
+    }
+
+    .header-dates-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: left;
+      gap: 1px;
+    }
+
+    .header-gregorian-date {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .header-hijri-date {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--green-dark);
+      line-height: 1.25;
+    }
+
+    /* بطاقة المواقيت الإيحائية (12 ساعة ص / م) + الإمساك والإفطار أسفلها */
+    .prayers-and-imsak-card {
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 9px;
+      margin-bottom: 7px;
+    }
+
+    .amara-prayers-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .amara-prayer-pill {
+      border-radius: 8px;
+      padding: 5px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+
+    .prayer-pill-fajr {
+      background: linear-gradient(135deg, #fff8e6, #fef0c7);
+      border-color: #e4bd63;
+      color: #7c4d00;
+    }
+
+    .prayer-pill-dhuhr {
+      background: linear-gradient(135deg, #e8f4fc, #d8ecfa);
+      border-color: #82bce6;
+      color: #0f4c75;
+    }
+
+    .prayer-pill-maghrib {
+      background: linear-gradient(135deg, #eef1fb, #dfe5f8);
+      border-color: #8b9ad9;
+      color: #23316b;
+    }
+
+    .prayer-label-with-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-ico {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .amara-prayer-time {
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .imsak-iftar-subrow {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .imsak-iftar-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* شريط إيقاف الصوت الفوري الذي يظهر للمستخدم وقت بدء التنبيه */
+    .live-stop-alert-bar {
+      background: linear-gradient(135deg, #fff4f5, #fde6e9);
+      border: 1.5px solid var(--danger);
+      border-radius: 10px;
+      padding: 6px 10px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--danger);
+    }
+
     .card {
       background-color: var(--white);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
     }
 
     .card-title {
-      margin: 0 0 10px;
-      font-size: 18px;
+      margin: 0 0 6px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--green-dark);
     }
 
     .login-inline-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
 
     input[type="text"],
     input[type="tel"],
     input[type="password"],
+    input[type="number"],
     select,
     textarea {
       width: 100%;
-      padding: 10px 12px;
-      font-size: 16px;
+      padding: 7px 9px;
+      font-size: 13.5px;
       border: 1.5px solid var(--border);
-      border-radius: 10px;
+      border-radius: 8px;
       background-color: var(--white);
       color: var(--text-main);
       font-family: inherit;
@@ -196,10 +371,10 @@
 
     input.phone-edit-input {
       width: auto;
-      min-width: 160px;
-      padding: 6px 10px;
-      font-size: 15px;
-      min-height: 36px;
+      min-width: 140px;
+      padding: 4px 8px;
+      font-size: 13px;
+      min-height: 31px;
     }
 
     input:focus,
@@ -210,34 +385,34 @@
     }
 
     textarea.editable-list {
-      min-height: 290px;
+      min-height: 240px;
       resize: vertical;
-      line-height: 1.7;
-      font-size: 16px;
+      line-height: 1.5;
+      font-size: 13.5px;
       background-color: #fcfbf7;
     }
 
     textarea.chat-input-compact {
-      min-height: 46px;
-      max-height: 96px;
-      padding: 8px 11px;
+      min-height: 38px;
+      max-height: 82px;
+      padding: 6px 8px;
       resize: vertical;
-      line-height: 1.45;
-      font-size: 15px;
+      line-height: 1.38;
+      font-size: 13px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 9px 14px;
-      font-size: 15px;
+      gap: 4px;
+      padding: 6px 10px;
+      font-size: 13px;
       font-weight: 700;
-      border-radius: 10px;
+      border-radius: 8px;
       border: 1.5px solid transparent;
       cursor: pointer;
-      min-height: 42px;
+      min-height: 34px;
       font-family: inherit;
       text-decoration: none;
     }
@@ -248,9 +423,9 @@
     }
 
     .btn-login-compact {
-      min-height: 42px;
-      padding: 8px 16px;
-      font-size: 15px;
+      min-height: 36px;
+      padding: 6px 13px;
+      font-size: 13.5px;
       flex-shrink: 0;
     }
 
@@ -293,16 +468,91 @@
       border-color: var(--danger);
     }
 
+    .btn-stop-now {
+      background-color: var(--danger);
+      color: var(--white);
+      border-color: var(--danger);
+      min-height: 30px;
+      padding: 3px 11px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
     .btn-sm {
-      min-height: 36px;
-      padding: 5px 10px;
-      font-size: 14px;
+      min-height: 30px;
+      padding: 3px 8px;
+      font-size: 12px;
     }
 
     .btn-xs {
-      min-height: 33px;
-      padding: 4px 12px;
-      font-size: 14px;
+      min-height: 29px;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    /* أزرار الختمة السابقة والختمة القادمة المكبرة والملونة */
+    .week-nav-big-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn-khatma-prev {
+      min-height: 38px;
+      padding: 6px 13px;
+      font-size: 13px;
+      border-radius: 9px;
+      background-color: var(--amber-soft);
+      color: var(--amber);
+      border: 1.5px solid var(--amber-border);
+    }
+
+    .btn-khatma-next {
+      min-height: 38px;
+      padding: 6px 13px;
+      font-size: 13px;
+      border-radius: 9px;
+      background-color: var(--blue-soft);
+      color: var(--blue);
+      border: 1.5px solid var(--blue-border);
+    }
+
+    /* شريط التقويم الهجري المبسط للمدير */
+    .hijri-simple-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      background-color: var(--ivory);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .hijri-quick-editor {
+      margin-top: 7px;
+      padding: 8px;
+      border-radius: 9px;
+      background-color: #fcfbf7;
+      border: 1px dashed var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hijri-quick-editor input,
+    .hijri-quick-editor select {
+      width: auto;
+      min-width: 85px;
+      padding: 4px 7px;
+      font-size: 12.5px;
+      min-height: 31px;
     }
 
     .reader-center-wrap {
@@ -310,63 +560,63 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      margin: 4px 0;
+      gap: 5px;
+      margin: 2px 0;
     }
 
     .btn-reader-wide {
       width: 100%;
-      max-width: 420px;
-      min-height: 48px;
-      font-size: 16px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(27, 67, 50, 0.14);
+      max-width: 390px;
+      min-height: 35px;
+      font-size: 13px;
+      border-radius: 9px;
+      box-shadow: 0 2px 5px rgba(27, 67, 50, 0.1);
     }
 
     .admin-single-bar-actions {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 10px;
+      gap: 6px;
+      margin-top: 7px;
     }
 
     .admin-single-bar-actions .btn {
       width: 100%;
-      padding: 8px 6px;
-      font-size: 14px;
-      min-height: 40px;
+      padding: 5px 4px;
+      font-size: 12.5px;
+      min-height: 33px;
     }
 
     .report-two-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 6px;
+      margin-top: 6px;
     }
 
     .report-two-actions .btn {
       width: 100%;
-      min-height: 42px;
-      font-size: 15px;
+      min-height: 34px;
+      font-size: 12.5px;
     }
 
     .khatmat-compact-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 5px;
+      margin-top: 7px;
     }
 
     .khatma-mini-chip {
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
+      border-radius: 8px;
+      padding: 5px 7px;
       background-color: var(--ivory);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      font-size: 14px;
+      gap: 4px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -378,23 +628,23 @@
     }
 
     .report-panel {
-      margin-top: 12px;
+      margin-top: 8px;
       border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 9px;
+      padding: 8px;
       background-color: #fcfbf7;
     }
 
     .report-list-box {
       background-color: var(--white);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-top: 10px;
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 6px;
       white-space: pre-line;
-      font-size: 15px;
-      line-height: 1.7;
-      max-height: 260px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      max-height: 210px;
       overflow-y: auto;
     }
 
@@ -402,9 +652,9 @@
       background: linear-gradient(135deg, var(--green-soft), var(--gold-soft));
       border: 1.5px solid var(--green-mid);
       border-radius: var(--radius);
-      padding: 11px 14px;
-      margin-bottom: 12px;
-      font-size: 18px;
+      padding: 7px 10px;
+      margin-bottom: 7px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--green-dark);
       white-space: nowrap;
@@ -414,17 +664,17 @@
 
     .highlighted-assignments-card {
       background: linear-gradient(180deg, #f3faf6 0%, #ffffff 100%);
-      border: 2px solid var(--green-mid);
-      box-shadow: 0 4px 14px rgba(27, 67, 50, 0.08);
+      border: 1.8px solid var(--green-mid);
+      box-shadow: 0 3px 9px rgba(27, 67, 50, 0.06);
     }
 
     .top-confirmation-banner {
       background-color: var(--green-soft);
       border: 1.5px solid var(--green-border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      font-size: 15px;
+      border-radius: 8px;
+      padding: 5px 9px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--success);
       text-align: center;
@@ -432,14 +682,14 @@
 
     .assigned-juz-item {
       background: linear-gradient(135deg, var(--green-soft), #f9f6ee);
-      border: 2px solid var(--green-border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 9px;
+      border: 1.5px solid var(--green-border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      margin-bottom: 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
     }
 
     .assigned-juz-item.proxy-assignment {
@@ -450,31 +700,31 @@
     .assigned-meta-col {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
       min-width: 0;
     }
 
     .assigned-khatma-name {
-      font-size: 17px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--green-dark);
     }
 
     .proxy-note-subtle {
-      font-size: 13px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-muted);
-      line-height: 1.35;
+      line-height: 1.2;
     }
 
     .juz-highlight {
       display: inline-block;
       background-color: var(--green-dark);
       color: var(--white);
-      border: 2px solid var(--gold);
-      padding: 4px 15px;
+      border: 1.5px solid var(--gold);
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 18px;
+      font-size: 12.5px;
       font-weight: 700;
       flex-shrink: 0;
     }
@@ -482,81 +732,107 @@
     .subscriber-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .subscriber-actions .btn {
+      min-height: 32px;
+      padding: 4px 7px;
+      font-size: 12.5px;
     }
 
     .embedded-juz-panel {
-      margin-top: 12px;
+      margin-top: 8px;
       border: 1.5px solid var(--green-mid);
-      border-radius: 11px;
-      padding: 12px;
+      border-radius: 9px;
+      padding: 8px;
       background-color: var(--ivory);
     }
 
     .quran-verses-box {
-      max-height: 330px;
+      max-height: 280px;
       overflow-y: auto;
       background-color: var(--white);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-top: 8px;
-      font-size: 20px;
-      line-height: 2;
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 5px;
+      font-size: 16.5px;
+      line-height: 1.82;
       color: var(--text-main);
       text-align: justify;
     }
 
     .ayah-badge {
       display: inline-block;
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--green-dark);
       background-color: var(--gold-soft);
       border: 1px solid var(--gold);
       border-radius: 999px;
-      padding: 0 7px;
-      margin: 0 3px;
-      line-height: 1.45;
+      padding: 0 5px;
+      margin: 0 2px;
+      line-height: 1.3;
     }
 
     .audio-bottom-bar {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 10px;
+      margin-top: 7px;
+      padding: 7px;
+      border-radius: 8px;
       background-color: var(--white);
       border: 1px solid var(--border);
     }
 
     .audio-controls-row {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
       align-items: center;
-      margin-top: 8px;
+      margin-top: 5px;
     }
 
     .audio-bottom-bar audio {
       width: 100%;
+      margin-top: 5px;
+    }
+
+    .sound-slots-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 6px;
       margin-top: 8px;
     }
 
+    .sound-slot-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      background-color: var(--ivory);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     .chat-thread {
-      max-height: 170px;
+      max-height: 140px;
       overflow-y: auto;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
+      border-radius: 8px;
+      padding: 6px 8px;
       background-color: var(--ivory);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .chat-msg {
-      padding: 7px 10px;
-      border-radius: 9px;
-      margin-bottom: 6px;
-      font-size: 14px;
+      padding: 5px 7px;
+      border-radius: 7px;
+      margin-bottom: 4px;
+      font-size: 12px;
     }
 
     .chat-msg-sub {
@@ -570,7 +846,7 @@
     }
 
     .chat-meta {
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-muted);
       margin-bottom: 2px;
       font-weight: 700;
@@ -578,15 +854,15 @@
 
     .chat-compact-compose {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: flex-end;
     }
 
     .status-badge {
       display: inline-block;
-      padding: 3px 10px;
-      border-radius: 8px;
-      font-size: 13px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
       font-weight: 700;
     }
 
@@ -608,10 +884,10 @@
     }
 
     .alert {
-      padding: 9px 12px;
-      border-radius: 10px;
-      margin-top: 8px;
-      font-size: 14px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      margin-top: 6px;
+      font-size: 12px;
       font-weight: 700;
     }
 
@@ -629,9 +905,9 @@
 
     .member-row {
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 11px 12px;
-      margin-bottom: 8px;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-bottom: 5px;
       background-color: var(--ivory);
     }
 
@@ -639,41 +915,42 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
+      font-size: 12.5px;
     }
 
     .member-meta {
-      font-size: 14px;
+      font-size: 11.5px;
       color: var(--text-muted);
-      margin: 6px 0;
+      margin: 3px 0;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .phone-edit-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 5px;
+      padding-top: 5px;
       border-top: 1px dashed var(--border);
     }
 
     .actions-row {
       display: flex;
-      gap: 8px;
+      gap: 5px;
       flex-wrap: wrap;
       align-items: center;
     }
 
     .msg-accordion-item {
       border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: 6px;
+      border-radius: 8px;
+      margin-bottom: 5px;
       background-color: var(--ivory);
       overflow: hidden;
     }
@@ -682,13 +959,13 @@
       width: 100%;
       background: transparent;
       border: 0;
-      padding: 9px 12px;
+      padding: 6px 9px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       font-family: inherit;
-      font-size: 15px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--green-dark);
       cursor: pointer;
@@ -696,27 +973,143 @@
     }
 
     .msg-accordion-body {
-      padding: 10px 12px 12px;
+      padding: 7px 9px;
       border-top: 1px dashed var(--border);
       background-color: var(--white);
-      font-size: 15px;
+      font-size: 12.5px;
+    }
+
+    /* نافذة بوصلة القبلة */
+    .qibla-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 41, 36, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 9999;
+    }
+
+    .qibla-modal-card {
+      width: 100%;
+      max-width: 365px;
+      background: var(--white);
+      border: 2px solid var(--green-mid);
+      border-radius: 14px;
+      padding: 11px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+    }
+
+    .qibla-arc-indicator {
+      display: inline-block;
+      margin: 4px auto 7px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1.5px solid var(--gold);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .qibla-dial-ring {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      margin: 4px auto 7px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #f7fbf9 52%, #e6f2ec 100%);
+      border: 2px solid var(--green-dark);
+      display: grid;
+      place-items: center;
+    }
+
+    .qibla-compass-rotator {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.16s ease-out;
+    }
+
+    .qibla-cardinal {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .qibla-n { top: 6px; left: 50%; transform: translateX(-50%); color: var(--green-dark); }
+    .qibla-s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .qibla-e { right: 8px; top: 50%; transform: translateY(-50%); }
+    .qibla-w { left: 8px; top: 50%; transform: translateY(-50%); }
+
+    .qibla-kaaba-arrow {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 11px;
+      transition: transform 0.18s ease-out;
+      pointer-events: none;
+    }
+
+    .kaaba-head-badge {
+      width: 23px;
+      height: 23px;
+      border-radius: 5px;
+      background: #181818;
+      border-top: 3.5px solid #d4af37;
+      color: #f4d47c;
+      font-size: 8px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+    }
+
+    .kaaba-arrow-stem {
+      width: 3.5px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--gold), var(--green-dark));
+      border-radius: 4px;
+      margin-top: 2px;
+    }
+
+    .qibla-match-banner {
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: var(--ivory);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .qibla-match-banner.is-facing {
+      background: var(--green-soft);
+      color: var(--success);
+      border-color: var(--green-border);
     }
 
     .session-footer-bar {
-      margin-top: 16px;
+      margin-top: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .app-footer {
-      margin-top: 18px;
-      padding-top: 12px;
+      margin-top: 12px;
+      padding-top: 8px;
       border-top: 1px solid var(--border);
       text-align: center;
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--green-dark);
     }
@@ -724,13 +1117,28 @@
     .hidden {
       display: none !important;
     }
+
+    @media (max-width: 520px) {
+      .amara-prayer-pill {
+        padding: 4px 5px;
+        font-size: 10.5px;
+      }
+      .imsak-iftar-subrow {
+        font-size: 11px;
+      }
+      .btn-khatma-prev,
+      .btn-khatma-next {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="app-container">
     <header class="header">
       <div class="header-top">
-        <div class="brand">
+        <div class="brand-right-col">
           <svg class="mushaf-icon" viewBox="0 0 64 64" aria-label="شعار المصحف">
             <rect x="6" y="10" width="52" height="44" rx="6" fill="#ffffff" stroke="#1b4332" stroke-width="3" />
             <line x1="32" y1="10" x2="32" y2="54" stroke="#b08d57" stroke-width="2.5" />
@@ -741,19 +1149,90 @@
             <line x1="38" y1="31" x2="50" y2="31" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
             <line x1="38" y1="40" x2="48" y2="40" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" />
           </svg>
-          <div style="min-width: 0;">
-            <h1 class="brand-title">الختمات القرآنية المباركة</h1>
-            <p class="brand-subtitle">متابعة أسبوعية ميسّرة للختمات القرآنية المباركة</p>
-          </div>
+          <span id="supabaseSyncBadge" class="sync-status-pill">متصل · SB</span>
         </div>
-        <span id="supabaseSyncBadge" class="sync-status-pill">متصل · SB</span>
+
+        <div class="brand-center">
+          <h1 class="brand-title">الختمات القرآنية المباركة</h1>
+          <p class="brand-subtitle">تجمع الوفاء للشهداء والمؤمنين</p>
+        </div>
+
+        <button type="button" class="qibla-trigger-btn" onclick="openQiblaCompassModal()">
+          <svg class="qibla-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor"></polygon>
+          </svg>
+          <span>اتجاه القبلة</span>
+        </button>
       </div>
 
       <div class="header-meta-row">
-        <span id="headerDateOnly">10/12/2026</span>
-        <span id="headerRoleBadge"></span>
+        <div class="header-user-col">
+          <span class="welcome-tiny-label">مرحباً بكم</span>
+          <span id="headerRoleBadge" class="header-role-name"></span>
+        </div>
+        <div class="header-dates-col">
+          <span id="headerDateOnly" class="header-gregorian-date">10/12/2026</span>
+          <span id="headerHijriDate" class="header-hijri-date"></span>
+        </div>
       </div>
     </header>
+
+    <!-- مواقيت العمارة (الصبح / الظهر / المغرب) وأسفلها الإمساك والإفطار بنظام 12 ساعة (ص / م) -->
+    <section class="prayers-and-imsak-card" aria-label="مواقيت العمارة والإمساكية">
+      <div class="amara-prayers-bar">
+        <div class="amara-prayer-pill prayer-pill-fajr">
+          <span class="prayer-label-with-icon">
+            <svg class="mini-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="14" r="4"></circle>
+              <path d="M12 3v3M4.2 14H2M22 14h-2.2M5.6 7.6l1.5 1.5M18.4 7.6l-1.5 1.5M3 19h18"></path>
+            </svg>
+            <span>الصبح</span>
+          </span>
+          <span id="amaraFajrTime" class="amara-prayer-time">--:-- ص</span>
+        </div>
+
+        <div class="amara-prayer-pill prayer-pill-dhuhr">
+          <span class="prayer-label-with-icon">
+            <svg class="mini-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="4.5"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <span>الظهر</span>
+          </span>
+          <span id="amaraDhuhrTime" class="amara-prayer-time">--:-- م</span>
+        </div>
+
+        <div class="amara-prayer-pill prayer-pill-maghrib">
+          <span class="prayer-label-with-icon">
+            <svg class="mini-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span>المغرب</span>
+          </span>
+          <span id="amaraMaghribTime" class="amara-prayer-time">--:-- م</span>
+        </div>
+      </div>
+
+      <div class="imsak-iftar-subrow">
+        <span class="imsak-iftar-item">
+          <span>الإمساك:</span>
+          <span id="tableImsakTime" class="amara-prayer-time">--:-- ص</span>
+        </span>
+        <span class="imsak-iftar-item">
+          <span>الإفطار:</span>
+          <span id="tableIftarTime" class="amara-prayer-time">--:-- م</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- شريط إيقاف الصوت الفوري الذي يظهر للمستخدم فور بدء تشغيل الأذان أو التنبيه -->
+    <div id="liveAudioStopBar" class="live-stop-alert-bar hidden" role="status" aria-live="assertive">
+      <span id="liveAudioStopLabel">جاري تشغيل الصوت...</span>
+      <button type="button" class="btn-stop-now" onclick="stopActiveAlertAudioImmediately()">
+        إيقاف الصوت
+      </button>
+    </div>
 
     <div id="unifiedLoginCard" class="card">
       <div class="login-inline-row">
@@ -780,7 +1259,7 @@
         <div id="topConfirmationBanner" class="top-confirmation-banner hidden"></div>
         <h3 class="card-title">الأجزاء المكلف بقراءتها لهذا الأسبوع</h3>
         <div id="subscriberAssignmentsList"></div>
-        <div id="subscriberStatusBadges" class="actions-row" style="margin-top: 8px;"></div>
+        <div id="subscriberStatusBadges" class="actions-row" style="margin-top: 5px;"></div>
         <div class="subscriber-actions">
           <button
             id="btnAcknowledgeAll"
@@ -802,21 +1281,20 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title" style="text-align: center;">قراءة الجزء والاستماع له من الموبايل</h3>
         <div id="readerActionButtons" class="reader-center-wrap"></div>
 
         <div id="embeddedJuzPanel" class="embedded-juz-panel hidden">
           <div class="member-row-head">
-            <strong id="embeddedJuzTitle" style="font-size: 17px; color: var(--green-dark);"></strong>
+            <strong id="embeddedJuzTitle" style="font-size: 13.5px; color: var(--green-dark);"></strong>
             <button type="button" class="btn btn-outline btn-sm" onclick="closeEmbeddedJuzPanel()">
               إغلاق
             </button>
           </div>
-          <div id="embeddedJuzStatus" style="margin-top: 6px; font-size: 14px; color: var(--text-muted);"></div>
+          <div id="embeddedJuzStatus" style="margin-top: 3px; font-size: 12px; color: var(--text-muted);"></div>
           <div id="quranVersesBox" class="quran-verses-box"></div>
 
           <div class="audio-bottom-bar">
-            <strong style="color: var(--green-dark); font-size: 15px;">الاستماع إلى الجزء</strong>
+            <strong style="color: var(--green-dark); font-size: 12.5px;">الاستماع إلى الجزء</strong>
             <div class="audio-controls-row">
               <button id="playStopJuzAudioBtn" type="button" class="btn btn-primary btn-sm" onclick="togglePlayJuzAudio()">
                 تشغيل التلاوة
@@ -828,7 +1306,7 @@
                 التالية
               </button>
             </div>
-            <div id="nowPlayingAyahInfo" style="margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--green-dark);"></div>
+            <div id="nowPlayingAyahInfo" style="margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--green-dark);"></div>
             <audio id="embeddedJuzAudioPlayer" controls preload="none"></audio>
           </div>
         </div>
@@ -856,16 +1334,43 @@
       <div class="card">
         <div class="member-row-head">
           <h2 class="card-title" style="margin: 0;">قائمة الختمات والتبليغات الأسبوعية</h2>
-          <div class="actions-row">
-            <button class="btn btn-outline btn-sm" type="button" onclick="changeWeek(-1)">السابق</button>
-            <button class="btn btn-outline btn-sm" type="button" onclick="changeWeek(1)">القادم</button>
+          <div class="week-nav-big-group">
+            <button class="btn btn-khatma-prev" type="button" onclick="changeWeek(-1)">الختمة السابقة</button>
+            <button class="btn btn-khatma-next" type="button" onclick="changeWeek(1)">الختمة القادمة</button>
           </div>
         </div>
+
+        <!-- تحكم بسيط باليوم الهجري حسب الرؤية مع زر عدل -->
+        <div class="hijri-simple-bar">
+          <span>اليوم الهجري: <strong id="adminHijriSummaryText"></strong></span>
+          <button type="button" class="btn btn-gold btn-xs" onclick="toggleHijriQuickEditor()">عدل</button>
+        </div>
+
+        <div id="hijriQuickEditorBox" class="hijri-quick-editor hidden">
+          <input id="quickHijriDayInput" type="number" min="1" max="30" aria-label="اليوم الهجري" />
+          <select id="quickHijriMonthSelect" aria-label="الشهر الهجري">
+            <option value="1">محرم</option>
+            <option value="2">صفر</option>
+            <option value="3">ربيع الأول</option>
+            <option value="4">ربيع الآخر</option>
+            <option value="5">جمادى الأولى</option>
+            <option value="6">جمادى الآخرة</option>
+            <option value="7">رجب</option>
+            <option value="8">شعبان</option>
+            <option value="9">رمضان</option>
+            <option value="10">شوال</option>
+            <option value="11">ذو القعدة</option>
+            <option value="12">ذو الحجة</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-xs" onclick="applyQuickHijriEdit()">حفظ</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="restoreAutoHijriDay()">تلقائي</button>
+        </div>
+        <div id="quickHijriFeedback"></div>
 
         <textarea
           id="whatsappMessageBox"
           class="editable-list"
-          style="margin-top: 10px;"
+          style="margin-top: 7px;"
           aria-label="قائمة الختمات والتبليغات الأسبوعية"
           oninput="isEditingWhatsappBox = true;"
           onfocus="isEditingWhatsappBox = true;"
@@ -912,7 +1417,7 @@
 
         <div id="interactiveReportPanel" class="report-panel hidden">
           <div class="member-row-head">
-            <strong id="reportPanelTitle" style="font-size: 16px; color: var(--green-dark);"></strong>
+            <strong id="reportPanelTitle" style="font-size: 13px; color: var(--green-dark);"></strong>
             <div class="actions-row">
               <button type="button" class="btn btn-danger btn-sm" onclick="showUnreadReadersReport()">
                 لم يقرأ
@@ -939,12 +1444,48 @@
           oninput="renderAdminMembersList()"
         />
         <div id="memberEditFeedback"></div>
-        <div id="adminMembersList" style="margin-top: 10px;"></div>
+        <div id="adminMembersList" style="margin-top: 7px;"></div>
       </div>
 
       <div class="card">
         <h2 class="card-title">رسائل التواصل (<span id="adminMessagesCount">0</span>)</h2>
         <div id="adminMessagesList"></div>
+      </div>
+
+      <!-- إعدادات الصوت في الأسفل قبل النسخ الاحتياطي -->
+      <div class="card">
+        <h2 class="card-title">إعدادات الصوت</h2>
+        <div class="actions-row">
+          <button id="toggleSoundPowerBtn" type="button" class="btn btn-primary btn-sm" onclick="toggleSoundPower()">
+            الأصوات: مفعّلة
+          </button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="toggleAdhanVoiceMode()">
+            نمط الصوت: <span id="activeVoiceModeLabel">الأسماء (افتراضي)</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="triggerSlotAudioUpload('adhan')">
+            رفع صوت الأذان
+          </button>
+        </div>
+
+        <div class="sound-slots-mini-grid">
+          <div class="sound-slot-box">
+            <span id="slotStatus_imsak">الإمساك: افتراضي</span>
+            <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('imsak')">رفع</button>
+          </div>
+          <div class="sound-slot-box">
+            <span id="slotStatus_eid">العيد: افتراضي</span>
+            <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('eid')">رفع</button>
+          </div>
+        </div>
+
+        <input
+          id="slotAudioFileInput"
+          type="file"
+          accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/aac"
+          class="hidden"
+          onchange="handleSlotAudioSelected(event)"
+        />
+        <div id="soundSettingsFeedback"></div>
       </div>
 
       <div class="card">
@@ -973,6 +1514,40 @@
     </footer>
   </div>
 
+  <!-- نافذة بوصلة القبلة -->
+  <div id="qiblaCompassModal" class="qibla-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qiblaModalHeading">
+    <div class="qibla-modal-card">
+      <div class="member-row-head" style="margin-bottom: 4px;">
+        <strong id="qiblaModalHeading" style="font-size: 13.5px; color: var(--green-dark);">بوصلة القبلة — العمارة</strong>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeQiblaCompassModal()">إغلاق</button>
+      </div>
+
+      <div id="qiblaArcGuide" class="qibla-arc-indicator">⌒ انحرف يميناً نحو القبلة</div>
+
+      <div class="qibla-dial-ring">
+        <div id="qiblaCompassRotator" class="qibla-compass-rotator">
+          <span class="qibla-cardinal qibla-n">شمال</span>
+          <span class="qibla-cardinal qibla-e">شرق</span>
+          <span class="qibla-cardinal qibla-s">جنوب</span>
+          <span class="qibla-cardinal qibla-w">غرب</span>
+        </div>
+
+        <div id="qiblaKaabaArrow" class="qibla-kaaba-arrow">
+          <div class="kaaba-head-badge">الكعبة</div>
+          <div class="kaaba-arrow-stem"></div>
+        </div>
+      </div>
+
+      <div id="qiblaMatchStatusBanner" class="qibla-match-banner">جاري تفعيل الموقع وتحديد الاتجاه...</div>
+      <div id="qiblaLocationDetail" style="font-size: 10.5px; color: var(--text-muted); margin-top: 4px;"></div>
+
+      <div style="margin-top: 7px; display: flex; gap: 6px; justify-content: center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="triggerQiblaGeolocation(false)">تحديث الموقع</button>
+        <button type="button" class="btn btn-gold btn-sm" onclick="simulateQiblaMatch()">مطابقة الاتجاه</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://tbuhmyduhibhziwqhlxj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R5w8H9E_o165kLCzCzaZ7w_U2qwHbKI";
@@ -982,12 +1557,29 @@
     const SAFETY_SNAPSHOT_KEY = "quran_khatmat_safety_snapshot_v1";
     const SESSION_ROLE_KEY = "quran_khatmat_session_role_v1";
     const SAVED_PHONE_KEY = "quran_khatmat_subscriber_phone_v1";
+    const AUDIO_SLOT_PREFIX = "quran_khatmat_audio_slot_v1_";
     const JUZ_CACHE_PREFIX = "quran_juz_text_v1_";
     const FIXED_RECITER = "ar.abdulbasitmurattal";
     const ADMIN_DEMO_CODE = "1111@1111";
     const ADMIN_DISPLAY_NAME = "أبو تقى";
     const TOTAL_SLOTS = 30;
     const BASE_THURSDAY_ISO = "2026-12-10";
+
+    const AMARA_LAT = 31.8356;
+    const AMARA_LNG = 47.1449;
+    const KAABA_LAT = 21.4225;
+    const KAABA_LNG = 39.8262;
+    const HIJRI_MONTHS = [
+      "", "محرم", "صفر", "ربيع الأول", "ربيع الآخر",
+      "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان",
+      "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
+    ];
+
+    const DEFAULT_IMSAAKIYA_TABLE = Array.from({ length: 30 }, (_, i) => ({
+      day: i + 1,
+      imsak: "04:55",
+      iftar: "17:42"
+    }));
 
     const DEFAULT_PREAMBLE_LINES = [
       `للهم صل على محمد وآل محمد`,
@@ -1082,6 +1674,100 @@
       if (mode === "syncing") badge.classList.add("syncing");
       if (mode === "offline") badge.classList.add("offline");
       badge.textContent = label;
+    }
+
+    function detectAutoHijriDate(dateObj) {
+      try {
+        const fmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
+          day: "numeric",
+          month: "numeric",
+          year: "numeric"
+        });
+        const parts = fmt.formatToParts(dateObj);
+        return {
+          day: parseInt(parts.find((p) => p.type === "day")?.value || "1", 10),
+          month: parseInt(parts.find((p) => p.type === "month")?.value || "1", 10),
+          year: parseInt(parts.find((p) => p.type === "year")?.value || "1448", 10),
+          manualSharia: false
+        };
+      } catch (e) {
+        return { day: 1, month: 6, year: 1448, manualSharia: false };
+      }
+    }
+
+    function toRad(deg) { return (deg * Math.PI) / 180; }
+    function toDeg(rad) { return (rad * 180) / Math.PI; }
+
+    function formatMinutesTo12HourAr(minsFloat) {
+      const m = ((Math.round(minsFloat) % 1440) + 1440) % 1440;
+      const h24 = Math.floor(m / 60);
+      const min = m % 60;
+      const period = h24 >= 12 ? "م" : "ص";
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${String(h12).padStart(2, "0")}:${String(min).padStart(2, "0")} ${period}`;
+    }
+
+    function formatHhmmTo12HourAr(hhmmStr) {
+      const match = String(hhmmStr || "").match(/^(\d{1,2}):(\d{2})$/);
+      if (!match) return hhmmStr || "--:--";
+      const h24 = parseInt(match[1], 10);
+      const min = parseInt(match[2], 10);
+      const period = h24 >= 12 ? "م" : "ص";
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${String(h12).padStart(2, "0")}:${String(min).padStart(2, "0")} ${period}`;
+    }
+
+    function getAmaraPrayerTimes(dateObj) {
+      const dayStart = new Date(dateObj.getFullYear(), 0, 0);
+      const dayOfYear = Math.floor((dateObj - dayStart) / 86400000);
+      const tz = 3;
+      const eqTime = 229.18 * (
+        0.000075 +
+        0.001868 * Math.cos(toRad(dayOfYear * 360 / 365)) -
+        0.032077 * Math.sin(toRad(dayOfYear * 360 / 365)) -
+        0.014615 * Math.cos(toRad(2 * dayOfYear * 360 / 365)) -
+        0.040849 * Math.sin(toRad(2 * dayOfYear * 360 / 365))
+      );
+      const decl = 0.006918 -
+        0.399912 * Math.cos(toRad(dayOfYear * 360 / 365)) +
+        0.070257 * Math.sin(toRad(dayOfYear * 360 / 365)) -
+        0.006758 * Math.cos(toRad(2 * dayOfYear * 360 / 365)) +
+        0.000907 * Math.sin(toRad(2 * dayOfYear * 360 / 365));
+
+      const dhuhrMin = 720 - 4 * AMARA_LNG - eqTime + tz * 60;
+      function hourAngle(zenith) {
+        const c = (Math.cos(toRad(zenith)) / (Math.cos(toRad(AMARA_LAT)) * Math.cos(decl))) -
+          Math.tan(toRad(AMARA_LAT)) * Math.tan(decl);
+        return toDeg(Math.acos(Math.max(-1, Math.min(1, c))));
+      }
+      const haFajr = hourAngle(108);
+      const haMaghrib = hourAngle(90.833);
+
+      const fajrMin = dhuhrMin - haFajr * 4;
+      const maghribMin = dhuhrMin + haMaghrib * 4;
+
+      const to24 = (minsFloat) => {
+        const m = ((Math.round(minsFloat) % 1440) + 1440) % 1440;
+        return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      };
+
+      return {
+        fajr24: to24(fajrMin),
+        dhuhr24: to24(dhuhrMin),
+        maghrib24: to24(maghribMin),
+        fajr: formatMinutesTo12HourAr(fajrMin),
+        dhuhr: formatMinutesTo12HourAr(dhuhrMin),
+        maghrib: formatMinutesTo12HourAr(maghribMin)
+      };
+    }
+
+    function calcQiblaAngleFrom(lat, lng) {
+      const φ1 = toRad(lat);
+      const φ2 = toRad(KAABA_LAT);
+      const Δλ = toRad(KAABA_LNG - lng);
+      const y = Math.sin(Δλ);
+      const x = Math.cos(φ1) * Math.tan(φ2) - Math.sin(φ1) * Math.cos(Δλ);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
     }
 
     const SupabaseClient = {
@@ -1194,6 +1880,17 @@
         progressByWeek: {},
         pendingProgressIds: {},
         messages: [],
+        hijriCalendar: detectAutoHijriDate(new Date()),
+        imsakiyaTable: DEFAULT_IMSAAKIYA_TABLE,
+        soundSettings: {
+          enabled: true,
+          useUploadedAdhan: false,
+          uploadedSlots: {
+            adhan: false,
+            imsak: false,
+            eid: false
+          }
+        },
         templateConfig: {
           preambleLines: [...DEFAULT_PREAMBLE_LINES],
           postambleLines: [...DEFAULT_POSTAMBLE_LINES]
@@ -1266,6 +1963,22 @@
         ? parsed.pendingProgressIds
         : {};
       const messages = Array.isArray(parsed.messages) ? parsed.messages : [];
+      const hijriCalendar = parsed.hijriCalendar && typeof parsed.hijriCalendar === "object"
+        ? { ...seed.hijriCalendar, ...parsed.hijriCalendar }
+        : seed.hijriCalendar;
+      const imsakiyaTable = Array.isArray(parsed.imsakiyaTable) && parsed.imsakiyaTable.length > 0
+        ? parsed.imsakiyaTable
+        : seed.imsakiyaTable;
+      const soundSettings = parsed.soundSettings && typeof parsed.soundSettings === "object"
+        ? {
+            ...seed.soundSettings,
+            ...parsed.soundSettings,
+            uploadedSlots: {
+              ...seed.soundSettings.uploadedSlots,
+              ...(parsed.soundSettings.uploadedSlots || {})
+            }
+          }
+        : seed.soundSettings;
       const templateConfig = parsed.templateConfig && typeof parsed.templateConfig === "object"
         ? {
             preambleLines: Array.isArray(parsed.templateConfig.preambleLines)
@@ -1289,6 +2002,9 @@
         progressByWeek,
         pendingProgressIds,
         messages,
+        hijriCalendar,
+        imsakiyaTable,
+        soundSettings,
         templateConfig
       };
     }
@@ -1384,6 +2100,9 @@
           updatedAt: state.updatedAt || Date.now(),
           customPhones: state.customPhones || {},
           progressByWeek: state.progressByWeek || {},
+          hijriCalendar: state.hijriCalendar,
+          imsakiyaTable: state.imsakiyaTable,
+          soundSettings: state.soundSettings,
           members: state.members.map((m) => ({
             id: m.id,
             name: m.name,
@@ -1669,6 +2388,9 @@
 
           let currentWeek = currentLocal.currentWeek;
           let cloudUpdatedAt = currentLocal.updatedAt || 0;
+          let cloudHijri = currentLocal.hijriCalendar;
+          let cloudImsakiya = currentLocal.imsakiyaTable;
+          let cloudSound = currentLocal.soundSettings;
           let templateConfig = currentLocal.templateConfig || {
             preambleLines: [...DEFAULT_PREAMBLE_LINES],
             postambleLines: [...DEFAULT_POSTAMBLE_LINES]
@@ -1686,6 +2408,9 @@
               if (Number(meta.updatedAt) && Number(meta.updatedAt) >= cloudUpdatedAt) {
                 cloudUpdatedAt = Number(meta.updatedAt);
                 if (Number.isInteger(meta.currentWeek)) currentWeek = meta.currentWeek;
+                if (meta.hijriCalendar) cloudHijri = meta.hijriCalendar;
+                if (Array.isArray(meta.imsakiyaTable)) cloudImsakiya = meta.imsakiyaTable;
+                if (meta.soundSettings) cloudSound = meta.soundSettings;
               }
               if (Array.isArray(meta.preambleLines)) templateConfig.preambleLines = meta.preambleLines;
               if (Array.isArray(meta.postambleLines)) templateConfig.postambleLines = meta.postambleLines;
@@ -1825,6 +2550,9 @@
             progressByWeek: mergedProgress,
             pendingProgressIds: currentLocal.pendingProgressIds || {},
             messages: parsedMessages.length > 0 ? parsedMessages : currentLocal.messages,
+            hijriCalendar: cloudHijri,
+            imsakiyaTable: cloudImsakiya,
+            soundSettings: cloudSound,
             templateConfig
           });
 
@@ -2266,6 +2994,430 @@
     let isEditingWhatsappBox = false;
     let isEditingPhoneInput = false;
     let isSyncLocked = false;
+    let qiblaTargetBearing = calcQiblaAngleFrom(AMARA_LAT, AMARA_LNG);
+    let qiblaDeviceHeading = 0;
+    let lastTriggeredMinuteKey = "";
+    let alertAudioEl = null;
+    let pendingAudioUploadSlot = "adhan";
+    let speechAutoHideTimer = null;
+
+    function showLiveStopBar(labelText, durationMs = 15000) {
+      const bar = document.getElementById("liveAudioStopBar");
+      const lbl = document.getElementById("liveAudioStopLabel");
+      if (lbl) lbl.textContent = labelText || "جاري تشغيل الصوت...";
+      if (bar) bar.classList.remove("hidden");
+      if (speechAutoHideTimer) clearTimeout(speechAutoHideTimer);
+      speechAutoHideTimer = setTimeout(() => {
+        if (alertAudioEl && !alertAudioEl.paused) return;
+        if (bar) bar.classList.add("hidden");
+      }, durationMs);
+    }
+
+    function hideLiveStopBar() {
+      if (speechAutoHideTimer) {
+        clearTimeout(speechAutoHideTimer);
+        speechAutoHideTimer = null;
+      }
+      const bar = document.getElementById("liveAudioStopBar");
+      if (bar) bar.classList.add("hidden");
+    }
+
+    function stopActiveAlertAudioImmediately() {
+      try {
+        if (alertAudioEl) {
+          alertAudioEl.pause();
+          alertAudioEl.removeAttribute("src");
+          alertAudioEl.load();
+        }
+      } catch (e) {}
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+      hideLiveStopBar();
+    }
+
+    function getActiveSpeakerName() {
+      if (sessionRole === "subscriber" && activeSubscriberPhone) {
+        const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+        if (matches.length > 0) {
+          return KhatmaDataLayer.resolveSubscriberDisplayName(matches, activeSubscriberPhone);
+        }
+      }
+      return ADMIN_DISPLAY_NAME;
+    }
+
+    function playUploadedSlotAudio(slotKey, labelText) {
+      try {
+        const dataUrl = localStorage.getItem(`${AUDIO_SLOT_PREFIX}${slotKey}`);
+        if (!dataUrl) return false;
+        if (!alertAudioEl) {
+          alertAudioEl = new Audio();
+          alertAudioEl.addEventListener("ended", hideLiveStopBar);
+        }
+        alertAudioEl.pause();
+        alertAudioEl.src = dataUrl;
+        alertAudioEl.currentTime = 0;
+        showLiveStopBar(labelText || "جاري تشغيل الصوت...", 60000);
+        alertAudioEl.play().catch(() => {});
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function speakMaleNatural(phrase, slotKey = "adhan", labelText = "جاري تشغيل التنبيه...") {
+      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+      if (!ss.enabled) return;
+
+      const hasUploadedForSlot = Boolean(ss.uploadedSlots && ss.uploadedSlots[slotKey]);
+      if (hasUploadedForSlot && (slotKey !== "adhan" || ss.useUploadedAdhan)) {
+        if (playUploadedSlotAudio(slotKey, labelText)) return;
+      }
+
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(String(phrase || ""));
+        utter.lang = "ar-SA";
+        utter.rate = 0.92;
+        utter.pitch = 0.78;
+        utter.onend = hideLiveStopBar;
+        utter.onerror = hideLiveStopBar;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const arVoices = voices.filter((v) => (v.lang || "").toLowerCase().startsWith("ar"));
+        const maleVoice =
+          arVoices.find((v) => /male|man|tariq|naayf|hamed|salman|majed|faris|omar|ali|ahmed/i.test(`${v.name} ${v.voiceURI}`)) ||
+          arVoices.find((v) => !/female|woman|salma|hoda|zeinab|sara|layla|fatima|mariam/i.test(`${v.name} ${v.voiceURI}`)) ||
+          arVoices[0];
+        if (maleVoice) utter.voice = maleVoice;
+        showLiveStopBar(labelText, 12000);
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function toggleSoundPower() {
+      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+      ss.enabled = !ss.enabled;
+      if (!ss.enabled) {
+        stopActiveAlertAudioImmediately();
+      }
+      appState.soundSettings = ss;
+      KhatmaDataLayer.saveState(appState);
+      renderSoundControlsView();
+    }
+
+    function toggleAdhanVoiceMode() {
+      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+      const fb = document.getElementById("soundSettingsFeedback");
+      const hasAdhan = Boolean(ss.uploadedSlots && ss.uploadedSlots.adhan);
+
+      if (!ss.useUploadedAdhan && !hasAdhan) {
+        if (fb) {
+          fb.innerHTML = `<div class="alert alert-info">ارفع صوت الأذان أولاً ليتفعل وضع الأذان المرفوع، أو يظل الصوت الافتراضي (الأسماء).</div>`;
+        }
+        return;
+      }
+
+      ss.useUploadedAdhan = !ss.useUploadedAdhan;
+      appState.soundSettings = ss;
+      KhatmaDataLayer.saveState(appState);
+      renderSoundControlsView();
+      if (fb) {
+        fb.innerHTML = `<div class="alert alert-info">${ss.useUploadedAdhan ? "تم تفعيل صوت الأذان المرفوع بدون نطق الاسم." : "تمت العودة للصوت الافتراضي (الأسماء)."}</div>`;
+      }
+    }
+
+    function triggerSlotAudioUpload(slotKey) {
+      pendingAudioUploadSlot = slotKey;
+      document.getElementById("slotAudioFileInput").value = "";
+      document.getElementById("slotAudioFileInput").click();
+    }
+
+    function handleSlotAudioSelected(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      const fb = document.getElementById("soundSettingsFeedback");
+      if (!file) return;
+
+      const slotKey = pendingAudioUploadSlot || "adhan";
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const resultData = String(e.target.result || "");
+          localStorage.setItem(`${AUDIO_SLOT_PREFIX}${slotKey}`, resultData);
+          const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+          ss.enabled = true;
+          ss.uploadedSlots = { ...(ss.uploadedSlots || {}), [slotKey]: true };
+          if (slotKey === "adhan") ss.useUploadedAdhan = true;
+          appState.soundSettings = ss;
+          KhatmaDataLayer.saveState(appState);
+          renderSoundControlsView();
+          if (fb) {
+            fb.innerHTML = `<div class="alert alert-info">تم تحميل الصوت (${escapeHtml(file.name)}) وتفعيله.</div>`;
+          }
+        } catch (err) {
+          if (fb) {
+            fb.innerHTML = `<div class="alert alert-error">حجم الملف كبير للتخزين المحلي، يُفضّل ملف MP3 أو M4A صغير.</div>`;
+          }
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderSoundControlsView() {
+      const powerBtn = document.getElementById("toggleSoundPowerBtn");
+      const modeLabel = document.getElementById("activeVoiceModeLabel");
+      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+
+      if (powerBtn) {
+        powerBtn.textContent = ss.enabled ? "الأصوات: مفعّلة" : "الأصوات: متوقفة";
+        powerBtn.className = `btn btn-sm ${ss.enabled ? "btn-primary" : "btn-danger"}`;
+      }
+      if (modeLabel) {
+        modeLabel.textContent = ss.useUploadedAdhan ? "أذان مرفوع" : "الأسماء (افتراضي)";
+      }
+
+      const slots = ss.uploadedSlots || {};
+      const imsakEl = document.getElementById("slotStatus_imsak");
+      const eidEl = document.getElementById("slotStatus_eid");
+      if (imsakEl) imsakEl.textContent = `الإمساك: ${slots.imsak ? "مرفوع" : "افتراضي"}`;
+      if (eidEl) eidEl.textContent = `العيد: ${slots.eid ? "مرفوع" : "افتراضي"}`;
+    }
+
+    function getCurrentHijriImsakAndIftar(h) {
+      const dayNum = Math.min(30, Math.max(1, Number(h.day || 1)));
+      const table = Array.isArray(appState.imsakiyaTable) && appState.imsakiyaTable.length > 0
+        ? appState.imsakiyaTable
+        : DEFAULT_IMSAAKIYA_TABLE;
+      const entry = table.find((r) => Number(r.day) === dayNum) || table[0] || { imsak: "04:55", iftar: "17:42" };
+      return {
+        imsak24: entry.imsak || "04:55",
+        iftar24: entry.iftar || "17:42",
+        imsak: formatHhmmTo12HourAr(entry.imsak || "04:55"),
+        iftar: formatHhmmTo12HourAr(entry.iftar || "17:42")
+      };
+    }
+
+    function renderAmaraPrayersAndSeasonalBubble() {
+      const now = new Date();
+      const prayers = getAmaraPrayerTimes(now);
+      const h = appState.hijriCalendar || detectAutoHijriDate(now);
+      const imsakIftar = getCurrentHijriImsakAndIftar(h);
+
+      const fEl = document.getElementById("amaraFajrTime");
+      const dEl = document.getElementById("amaraDhuhrTime");
+      const mEl = document.getElementById("amaraMaghribTime");
+      const imEl = document.getElementById("tableImsakTime");
+      const ifEl = document.getElementById("tableIftarTime");
+
+      if (fEl) fEl.textContent = prayers.fajr;
+      if (dEl) dEl.textContent = prayers.dhuhr;
+      if (mEl) mEl.textContent = prayers.maghrib;
+      if (imEl) imEl.textContent = imsakIftar.imsak;
+      if (ifEl) ifEl.textContent = imsakIftar.iftar;
+    }
+
+    function checkAmaraScheduledAlerts() {
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const key = `${now.toDateString()}_${hhmm}`;
+      if (lastTriggeredMinuteKey === key) return;
+
+      const prayers = getAmaraPrayerTimes(now);
+      const person = getActiveSpeakerName();
+
+      if (hhmm === prayers.fajr24) {
+        lastTriggeredMinuteKey = key;
+        speakMaleNatural(`${person}، حان وقت صلاة الصبح، تقبّل الله أعمالكم`, "adhan", "أذان الصبح");
+        return;
+      }
+      if (hhmm === prayers.dhuhr24) {
+        lastTriggeredMinuteKey = key;
+        speakMaleNatural(`${person}، حان وقت صلاة الظهر، تقبّل الله أعمالكم`, "adhan", "أذان الظهر");
+        return;
+      }
+      if (hhmm === prayers.maghrib24) {
+        lastTriggeredMinuteKey = key;
+        speakMaleNatural(`${person}، حان وقت صلاة المغرب، تقبّل الله أعمالكم`, "adhan", "أذان المغرب");
+        return;
+      }
+
+      const h = appState.hijriCalendar || {};
+      const m = Number(h.month);
+      const d = Number(h.day);
+
+      if (m === 10 && d >= 1 && d <= 3 && hhmm === "08:00") {
+        lastTriggeredMinuteKey = key;
+        speakMaleNatural(`${person}، عيد فطر سعيد وكل عام وأنتم بألف خير، أعاده الله علينا وعليكم بقبول الأعمال`, "eid", "تنبيه العيد");
+        return;
+      }
+
+      if (m === 9) {
+        const imsakIftar = getCurrentHijriImsakAndIftar(h);
+        if (hhmm === imsakIftar.imsak24) {
+          lastTriggeredMinuteKey = key;
+          speakMaleNatural(`${person}، حان الآن وقت الإمساك، تقبّل الله صيامكم وقيامكم`, "imsak", "تنبيه الإمساك");
+        }
+      }
+    }
+
+    function toggleHijriQuickEditor() {
+      const box = document.getElementById("hijriQuickEditorBox");
+      const dInput = document.getElementById("quickHijriDayInput");
+      const mSelect = document.getElementById("quickHijriMonthSelect");
+      if (!box) return;
+      const h = appState.hijriCalendar || detectAutoHijriDate(new Date());
+      if (dInput) dInput.value = h.day || 1;
+      if (mSelect) mSelect.value = String(h.month || 1);
+      box.classList.toggle("hidden");
+    }
+
+    async function applyQuickHijriEdit() {
+      const dInput = document.getElementById("quickHijriDayInput");
+      const mSelect = document.getElementById("quickHijriMonthSelect");
+      const fb = document.getElementById("quickHijriFeedback");
+      const box = document.getElementById("hijriQuickEditorBox");
+
+      const day = Math.min(30, Math.max(1, parseInt(dInput ? dInput.value : "1", 10) || 1));
+      const month = Math.min(12, Math.max(1, parseInt(mSelect ? mSelect.value : "1", 10) || 1));
+      const currentYear = (appState.hijriCalendar && appState.hijriCalendar.year) || detectAutoHijriDate(new Date()).year;
+
+      appState.hijriCalendar = {
+        day,
+        month,
+        year: currentYear,
+        manualSharia: true
+      };
+      KhatmaDataLayer.saveState(appState);
+      if (box) box.classList.add("hidden");
+      renderHeaderDateAndRole();
+      renderAmaraPrayersAndSeasonalBubble();
+      renderAdminHijriSummary();
+      if (fb) fb.innerHTML = `<div class="alert alert-info">تم تحديث اليوم الهجري حسب الرؤية.</div>`;
+      await KhatmaDataLayer.pushFullStateToSupabase(appState);
+    }
+
+    async function restoreAutoHijriDay() {
+      const fb = document.getElementById("quickHijriFeedback");
+      const box = document.getElementById("hijriQuickEditorBox");
+      appState.hijriCalendar = detectAutoHijriDate(new Date());
+      KhatmaDataLayer.saveState(appState);
+      if (box) box.classList.add("hidden");
+      renderHeaderDateAndRole();
+      renderAmaraPrayersAndSeasonalBubble();
+      renderAdminHijriSummary();
+      if (fb) fb.innerHTML = `<div class="alert alert-info">تمت العودة لليوم الهجري التلقائي.</div>`;
+      await KhatmaDataLayer.pushFullStateToSupabase(appState);
+    }
+
+    function renderAdminHijriSummary() {
+      const el = document.getElementById("adminHijriSummaryText");
+      if (!el) return;
+      const h = appState.hijriCalendar || detectAutoHijriDate(new Date());
+      const mName = HIJRI_MONTHS[Number(h.month)] || "";
+      el.textContent = `${h.day} ${mName}`;
+    }
+
+    function renderQiblaCompassView(headingDeg) {
+      qiblaDeviceHeading = ((Number(headingDeg) || 0) % 360 + 360) % 360;
+      const rotator = document.getElementById("qiblaCompassRotator");
+      const kaabaArrow = document.getElementById("qiblaKaabaArrow");
+      const arcGuide = document.getElementById("qiblaArcGuide");
+      const matchBanner = document.getElementById("qiblaMatchStatusBanner");
+
+      if (rotator) rotator.style.transform = `rotate(${-qiblaDeviceHeading}deg)`;
+      const diff = ((qiblaTargetBearing - qiblaDeviceHeading + 540) % 360) - 180;
+      if (kaabaArrow) kaabaArrow.style.transform = `rotate(${diff}deg)`;
+
+      const absDiff = Math.abs(diff);
+      if (absDiff <= 6) {
+        if (arcGuide) arcGuide.textContent = "⌒ الاتجاه متطابق مع القبلة";
+        if (matchBanner) {
+          matchBanner.textContent = "أنت مواجه للقبلة الآن";
+          matchBanner.classList.add("is-facing");
+        }
+      } else if (diff > 6) {
+        if (arcGuide) arcGuide.textContent = `⌒ انحرف يميناً (${Math.round(absDiff)}°)`;
+        if (matchBanner) {
+          matchBanner.textContent = "انحرف قليلاً نحو اليمين";
+          matchBanner.classList.remove("is-facing");
+        }
+      } else {
+        if (arcGuide) arcGuide.textContent = `⌒ انحرف يساراً (${Math.round(absDiff)}°)`;
+        if (matchBanner) {
+          matchBanner.textContent = "انحرف قليلاً نحو اليسار";
+          matchBanner.classList.remove("is-facing");
+        }
+      }
+    }
+
+    function triggerQiblaGeolocation(silent) {
+      const detailEl = document.getElementById("qiblaLocationDetail");
+      if (!("geolocation" in navigator)) {
+        qiblaTargetBearing = calcQiblaAngleFrom(AMARA_LAT, AMARA_LNG);
+        if (detailEl) detailEl.textContent = `العمارة (${AMARA_LAT}°، ${AMARA_LNG}°) — القبلة ${Math.round(qiblaTargetBearing)}°`;
+        renderQiblaCompassView(qiblaDeviceHeading);
+        return;
+      }
+      if (detailEl && !silent) detailEl.textContent = "جاري تفعيل GPS وتحديد الموقع...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          qiblaTargetBearing = calcQiblaAngleFrom(latitude, longitude);
+          if (detailEl) {
+            detailEl.textContent = `${latitude.toFixed(4)}°، ${longitude.toFixed(4)}° — القبلة ${Math.round(qiblaTargetBearing)}°`;
+          }
+          renderQiblaCompassView(qiblaDeviceHeading);
+        },
+        () => {
+          qiblaTargetBearing = calcQiblaAngleFrom(AMARA_LAT, AMARA_LNG);
+          if (detailEl) {
+            detailEl.textContent = `العمارة (${AMARA_LAT}°، ${AMARA_LNG}°) — القبلة ${Math.round(qiblaTargetBearing)}°`;
+          }
+          renderQiblaCompassView(qiblaDeviceHeading);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      );
+    }
+
+    function onQiblaDeviceOrientation(ev) {
+      let heading = null;
+      if (typeof ev.webkitCompassHeading === "number" && !Number.isNaN(ev.webkitCompassHeading)) {
+        heading = ev.webkitCompassHeading;
+      } else if (typeof ev.alpha === "number" && !Number.isNaN(ev.alpha)) {
+        heading = (360 - ev.alpha) % 360;
+      }
+      if (heading !== null) renderQiblaCompassView(heading);
+    }
+
+    function openQiblaCompassModal() {
+      const modal = document.getElementById("qiblaCompassModal");
+      if (modal) modal.classList.remove("hidden");
+      try {
+        if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+          DeviceOrientationEvent.requestPermission().then((st) => {
+            if (st === "granted") {
+              window.addEventListener("deviceorientation", onQiblaDeviceOrientation, true);
+            }
+          }).catch(() => {});
+        } else {
+          window.addEventListener("deviceorientation", onQiblaDeviceOrientation, true);
+          window.addEventListener("deviceorientationabsolute", onQiblaDeviceOrientation, true);
+        }
+      } catch (e) {}
+      renderQiblaCompassView(qiblaDeviceHeading);
+      triggerQiblaGeolocation(false);
+    }
+
+    function closeQiblaCompassModal() {
+      const modal = document.getElementById("qiblaCompassModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function simulateQiblaMatch() {
+      renderQiblaCompassView(qiblaTargetBearing);
+    }
 
     function stopAudioPlaybackCompletely() {
       isAutoPlayingJuz = false;
@@ -2320,6 +3472,7 @@
 
     function logoutCurrentSession() {
       stopAudioPlaybackCompletely();
+      stopActiveAlertAudioImmediately();
       sessionRole = "";
       activeSubscriberPhone = "";
       activeReaderJuz = null;
@@ -2342,6 +3495,13 @@
 
     function renderHeaderDateAndRole() {
       document.getElementById("headerDateOnly").textContent = KhatmaDataLayer.getDateOnlyLabel(appState.currentWeek);
+      const h = appState.hijriCalendar || detectAutoHijriDate(new Date());
+      const hijriEl = document.getElementById("headerHijriDate");
+      if (hijriEl) {
+        const mName = HIJRI_MONTHS[Number(h.month)] || "";
+        hijriEl.textContent = `${h.day} ${mName} ${h.year} هـ`;
+      }
+
       const roleEl = document.getElementById("headerRoleBadge");
       if (sessionRole === "admin") {
         roleEl.textContent = ADMIN_DISPLAY_NAME;
@@ -2397,7 +3557,7 @@
       } catch (e) {}
 
       statusEl.textContent = `جاري تحميل الجزء ${juzNumber}...`;
-      versesBox.innerHTML = `<div style="font-size: 16px; color: var(--text-muted);">...</div>`;
+      versesBox.innerHTML = `<div style="font-size: 13.5px; color: var(--text-muted);">...</div>`;
 
       try {
         const resp = await fetch(`https://api.alquran.cloud/v1/juz/${juzNumber}/${FIXED_RECITER}`);
@@ -2434,7 +3594,7 @@
         if (a.surah && a.surah !== currentSurah) {
           currentSurah = a.surah;
           parts.push(
-            `<div style="margin: 10px 0 6px; padding: 4px 10px; background: var(--green-soft); color: var(--green-dark); border-radius: 8px; font-size: 16px; font-weight: 700; text-align: center;">${escapeHtml(currentSurah)}</div>`
+            `<div style="margin: 7px 0 4px; padding: 3px 8px; background: var(--green-soft); color: var(--green-dark); border-radius: 7px; font-size: 13.5px; font-weight: 700; text-align: center;">${escapeHtml(currentSurah)}</div>`
           );
         }
         parts.push(
@@ -2514,6 +3674,7 @@
 
       window.addEventListener("pagehide", () => {
         stopAudioPlaybackCompletely();
+        stopActiveAlertAudioImmediately();
       });
     }
 
@@ -2572,7 +3733,7 @@
       );
 
       if (myMessages.length === 0) {
-        container.innerHTML = `<div style="color: var(--text-muted); font-size: 13px;">لا توجد رسائل.</div>`;
+        container.innerHTML = `<div style="color: var(--text-muted); font-size: 11.5px;">لا توجد رسائل.</div>`;
         return;
       }
 
@@ -2702,6 +3863,8 @@
       if (forceEditorSync || !isEditingWhatsappBox) {
         loadDigestIntoEditor();
       }
+      renderAdminHijriSummary();
+      renderSoundControlsView();
       renderStatusBoardsAndReport();
       if (!isEditingPhoneInput) {
         renderAdminMembersList();
@@ -2906,7 +4069,7 @@
                   id="direct_msg_input_${m.id}"
                   type="text"
                   class="phone-edit-input"
-                  style="flex: 1; min-width: 180px;"
+                  style="flex: 1; min-width: 175px;"
                   placeholder="رسالة..."
                   onfocus="isEditingPhoneInput = true;"
                   onblur="isEditingPhoneInput = false;"
@@ -2942,7 +4105,7 @@
       countEl.textContent = String(appState.messages.length);
 
       if (appState.messages.length === 0) {
-        container.innerHTML = `<div style="color: var(--text-muted); font-size: 14px;">لا توجد رسائل.</div>`;
+        container.innerHTML = `<div style="color: var(--text-muted); font-size: 12px;">لا توجد رسائل.</div>`;
         return;
       }
 
@@ -2959,7 +4122,7 @@
                    id="admin_reply_${m.id}"
                    type="text"
                    class="phone-edit-input"
-                   style="flex: 1; min-width: 170px;"
+                   style="flex: 1; min-width: 165px;"
                    placeholder="رد..."
                    value="${escapeHtml(m.replyText || "")}"
                  />
@@ -2978,7 +4141,7 @@
               ${
                 isOpen
                   ? `<div class="msg-accordion-body">
-                       <div style="margin-bottom: 6px;">${escapeHtml(m.text)}</div>
+                       <div style="margin-bottom: 4px;">${escapeHtml(m.text)}</div>
                        <div class="chat-meta">${escapeHtml(m.createdAt)}</div>
                        ${replyBox}
                      </div>`
@@ -3152,6 +4315,7 @@
       }
 
       renderHeaderDateAndRole();
+      renderAmaraPrayersAndSeasonalBubble();
       renderSubscriberSection();
       renderAdminSection(forceEditorSync);
     }
@@ -3165,9 +4329,11 @@
 
     initAudioListeners();
     renderAll(true);
+    renderQiblaCompassView(0);
     refreshSyncNow();
 
     setInterval(() => {
+      checkAmaraScheduledAlerts();
       if (document.visibilityState === "visible" && !isSyncLocked) {
         refreshSyncNow();
       }
