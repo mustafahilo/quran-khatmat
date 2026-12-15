@@ -1252,7 +1252,7 @@
       </div>
     </section>
 
-    <!-- شريط إيقاف الصوت الفوري الذي يظهر للمستخدم فور بدء تشغيل الأذان أو التنبيه -->
+    <!-- شريط إيقاف الصوت الفوري الذي يظهر للمستخدم وقت بدء التنبيه -->
     <div id="liveAudioStopBar" class="live-stop-alert-bar hidden" role="status" aria-live="assertive">
       <span id="liveAudioStopLabel">جاري تشغيل الصوت...</span>
       <button type="button" class="btn-stop-now" onclick="stopActiveAlertAudioImmediately()">
@@ -1583,7 +1583,8 @@
     const SAFETY_SNAPSHOT_KEY = "quran_khatmat_safety_snapshot_v1";
     const SESSION_ROLE_KEY = "quran_khatmat_session_role_v1";
     const SAVED_PHONE_KEY = "quran_khatmat_subscriber_phone_v1";
-    const AUDIO_SLOT_PREFIX = "quran_khatmat_audio_slot_v1_";
+    const AUDIO_DB_NAME = "quran_khatmat_audio_db_v1";
+    const AUDIO_STORE_NAME = "audio_slots";
     const JUZ_CACHE_PREFIX = "quran_juz_text_v1_";
     const FIXED_RECITER = "ar.abdulbasitmurattal";
     const ADMIN_DEMO_CODE = "1111@1111";
@@ -3030,8 +3031,49 @@
     let qiblaDeviceHeading = 0;
     let lastTriggeredMinuteKey = "";
     let alertAudioEl = null;
+    let activeAlertObjectUrl = "";
     let pendingAudioUploadSlot = "adhan";
     let speechAutoHideTimer = null;
+
+    function openAudioDb() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("IndexedDB غير مدعوم"));
+          return;
+        }
+        const req = indexedDB.open(AUDIO_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+            db.createObjectStore(AUDIO_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("تعذر فتح قاعدة الصوت"));
+      });
+    }
+
+    async function saveAudioBlobToDb(slotKey, fileBlob) {
+      const db = await openAudioDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE_NAME, "readwrite");
+        const store = tx.objectStore(AUDIO_STORE_NAME);
+        const req = store.put(fileBlob, String(slotKey));
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error || new Error("تعذر حفظ الملف الصوتي"));
+      });
+    }
+
+    async function getAudioBlobFromDb(slotKey) {
+      const db = await openAudioDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE_NAME, "readonly");
+        const store = tx.objectStore(AUDIO_STORE_NAME);
+        const req = store.get(String(slotKey));
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error || new Error("تعذر قراءة الملف الصوتي"));
+      });
+    }
 
     function showLiveStopBar(labelText, durationMs = 15000) {
       const bar = document.getElementById("liveAudioStopBar");
@@ -3054,6 +3096,15 @@
       if (bar) bar.classList.add("hidden");
     }
 
+    function releaseActiveAlertObjectUrl() {
+      if (activeAlertObjectUrl) {
+        try {
+          URL.revokeObjectURL(activeAlertObjectUrl);
+        } catch (e) {}
+        activeAlertObjectUrl = "";
+      }
+    }
+
     function stopActiveAlertAudioImmediately() {
       try {
         if (alertAudioEl) {
@@ -3062,6 +3113,7 @@
           alertAudioEl.load();
         }
       } catch (e) {}
+      releaseActiveAlertObjectUrl();
       try {
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
@@ -3080,21 +3132,35 @@
       return ADMIN_DISPLAY_NAME;
     }
 
-    function playUploadedSlotAudio(slotKey, labelText) {
+    async function playUploadedSlotAudio(slotKey, labelText) {
       try {
-        const dataUrl = localStorage.getItem(`${AUDIO_SLOT_PREFIX}${slotKey}`);
-        if (!dataUrl) return false;
+        const blob = await getAudioBlobFromDb(slotKey);
+        if (!blob) return false;
+        releaseActiveAlertObjectUrl();
+        const objectUrl = URL.createObjectURL(blob);
+        activeAlertObjectUrl = objectUrl;
+
         if (!alertAudioEl) {
           alertAudioEl = new Audio();
-          alertAudioEl.addEventListener("ended", hideLiveStopBar);
         }
         alertAudioEl.pause();
-        alertAudioEl.src = dataUrl;
+        alertAudioEl.src = objectUrl;
         alertAudioEl.currentTime = 0;
-        showLiveStopBar(labelText || "جاري تشغيل الصوت...", 60000);
-        alertAudioEl.play().catch(() => {});
+
+        const cleanup = () => {
+          hideLiveStopBar();
+          if (activeAlertObjectUrl === objectUrl) {
+            releaseActiveAlertObjectUrl();
+          }
+        };
+        alertAudioEl.onended = cleanup;
+        alertAudioEl.onerror = cleanup;
+
+        showLiveStopBar(labelText || "جاري تشغيل الصوت...", 300000);
+        await alertAudioEl.play();
         return true;
       } catch (e) {
+        releaseActiveAlertObjectUrl();
         return false;
       }
     }
@@ -3105,9 +3171,19 @@
 
       const hasUploadedForSlot = Boolean(ss.uploadedSlots && ss.uploadedSlots[slotKey]);
       if (hasUploadedForSlot && (slotKey !== "adhan" || ss.useUploadedAdhan)) {
-        if (playUploadedSlotAudio(slotKey, labelText)) return;
+        playUploadedSlotAudio(slotKey, labelText).then((played) => {
+          if (played) return;
+          runSpeechFallback(phrase, labelText);
+        }).catch(() => {
+          runSpeechFallback(phrase, labelText);
+        });
+        return;
       }
 
+      runSpeechFallback(phrase, labelText);
+    }
+
+    function runSpeechFallback(phrase, labelText) {
       try {
         if (!("speechSynthesis" in window)) return;
         window.speechSynthesis.cancel();
@@ -3167,34 +3243,33 @@
       document.getElementById("slotAudioFileInput").click();
     }
 
-    function handleSlotAudioSelected(ev) {
+    async function handleSlotAudioSelected(ev) {
       const file = ev.target.files && ev.target.files[0];
       const fb = document.getElementById("soundSettingsFeedback");
       if (!file) return;
 
       const slotKey = pendingAudioUploadSlot || "adhan";
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const resultData = String(e.target.result || "");
-          localStorage.setItem(`${AUDIO_SLOT_PREFIX}${slotKey}`, resultData);
-          const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
-          ss.enabled = true;
-          ss.uploadedSlots = { ...(ss.uploadedSlots || {}), [slotKey]: true };
-          if (slotKey === "adhan") ss.useUploadedAdhan = true;
-          appState.soundSettings = ss;
-          KhatmaDataLayer.saveState(appState);
-          renderSoundControlsView();
-          if (fb) {
-            fb.innerHTML = `<div class="alert alert-info">تم تحميل الصوت (${escapeHtml(file.name)}) وتفعيله.</div>`;
-          }
-        } catch (err) {
-          if (fb) {
-            fb.innerHTML = `<div class="alert alert-error">حجم الملف كبير للتخزين المحلي، يُفضّل ملف MP3 أو M4A صغير.</div>`;
-          }
+      if (fb) {
+        fb.innerHTML = `<div class="alert alert-info">جاري حفظ الملف الصوتي (${escapeHtml(file.name)})...</div>`;
+      }
+
+      try {
+        await saveAudioBlobToDb(slotKey, file);
+        const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+        ss.enabled = true;
+        ss.uploadedSlots = { ...(ss.uploadedSlots || {}), [slotKey]: true };
+        if (slotKey === "adhan") ss.useUploadedAdhan = true;
+        appState.soundSettings = ss;
+        KhatmaDataLayer.saveState(appState);
+        renderSoundControlsView();
+        if (fb) {
+          fb.innerHTML = `<div class="alert alert-info">تم تحميل الصوت (${escapeHtml(file.name)}) وتفعيله بنجاح.</div>`;
         }
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        if (fb) {
+          fb.innerHTML = `<div class="alert alert-error">تعذر حفظ الملف على هذا المتصفح، جرّب ملف MP3 أو M4A أصغر.</div>`;
+        }
+      }
     }
 
     function renderSoundControlsView() {
