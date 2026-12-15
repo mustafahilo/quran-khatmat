@@ -239,25 +239,25 @@
       background-color: var(--white);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 7px 9px;
+      padding: 8px 9px;
       margin-bottom: 7px;
     }
 
     .amara-prayers-bar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
+      gap: 6px;
     }
 
     .amara-prayer-pill {
-      border-radius: 8px;
-      padding: 5px 7px;
+      border-radius: 9px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 4px;
-      font-size: 11.5px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
       border: 1px solid var(--border);
     }
 
@@ -283,37 +283,60 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      font-weight: 800;
     }
 
     .mini-ico {
-      width: 13px;
-      height: 13px;
+      width: 14px;
+      height: 14px;
       flex-shrink: 0;
     }
 
     .amara-prayer-time {
-      font-weight: 700;
-      font-size: 11px;
+      font-weight: 800;
+      font-size: 12.5px;
       white-space: nowrap;
     }
 
     .imsak-iftar-subrow {
-      margin-top: 6px;
-      padding-top: 5px;
+      margin-top: 7px;
+      padding-top: 6px;
       border-top: 1px dashed var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 700;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 800;
       color: var(--green-dark);
     }
 
     .imsak-iftar-item {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 4px;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background-color: var(--ivory);
+      border: 1px solid var(--border);
+      font-weight: 800;
+      transition: all 0.2s ease;
+    }
+
+    /* إبراز الإمساك بلون شبيه بلون المغرب ومميز */
+    .imsak-iftar-item.active-imsak {
+      background: linear-gradient(135deg, #e5e9fa, #cfd8f7);
+      border: 2px solid #596dc4;
+      color: #1a265c;
+      box-shadow: 0 2px 7px rgba(35, 49, 107, 0.22);
+    }
+
+    /* إبراز الإفطار بلون أخضر فاتح بارز */
+    .imsak-iftar-item.active-iftar {
+      background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+      border: 2px solid #22a052;
+      color: #13532d;
+      box-shadow: 0 2px 7px rgba(34, 160, 82, 0.25);
     }
 
     /* شريط إيقاف الصوت الفوري الذي يظهر للمستخدم وقت بدء التنبيه */
@@ -1120,11 +1143,14 @@
 
     @media (max-width: 520px) {
       .amara-prayer-pill {
-        padding: 4px 5px;
-        font-size: 10.5px;
+        padding: 5px 6px;
+        font-size: 12px;
+      }
+      .amara-prayer-time {
+        font-size: 11.5px;
       }
       .imsak-iftar-subrow {
-        font-size: 11px;
+        font-size: 12.5px;
       }
       .btn-khatma-prev,
       .btn-khatma-next {
@@ -1178,7 +1204,7 @@
       </div>
     </header>
 
-    <!-- مواقيت العمارة (الصبح / الظهر / المغرب) وأسفلها الإمساك والإفطار بنظام 12 ساعة (ص / م) -->
+    <!-- مواقيت العمارة (الصبح / الظهر / المغرب) وأسفلها الإمساك والإفطار في شهر رمضان فقط (12 ساعة ص / م) -->
     <section class="prayers-and-imsak-card" aria-label="مواقيت العمارة والإمساكية">
       <div class="amara-prayers-bar">
         <div class="amara-prayer-pill prayer-pill-fajr">
@@ -1214,12 +1240,12 @@
         </div>
       </div>
 
-      <div class="imsak-iftar-subrow">
-        <span class="imsak-iftar-item">
+      <div id="ramadanImsakIftarRow" class="imsak-iftar-subrow hidden">
+        <span id="imsakHighlightBox" class="imsak-iftar-item">
           <span>الإمساك:</span>
           <span id="tableImsakTime" class="amara-prayer-time">--:-- ص</span>
         </span>
-        <span class="imsak-iftar-item">
+        <span id="iftarHighlightBox" class="imsak-iftar-item">
           <span>الإفطار:</span>
           <span id="tableIftarTime" class="amara-prayer-time">--:-- م</span>
         </span>
@@ -1715,6 +1741,12 @@
       const period = h24 >= 12 ? "م" : "ص";
       const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
       return `${String(h12).padStart(2, "0")}:${String(min).padStart(2, "0")} ${period}`;
+    }
+
+    function hhmmToMinutes(hhmmStr) {
+      const match = String(hhmmStr || "").match(/^(\d{1,2}):(\d{2})$/);
+      if (!match) return null;
+      return (parseInt(match[1], 10) % 24) * 60 + parseInt(match[2], 10);
     }
 
     function getAmaraPrayerTimes(dateObj) {
@@ -3199,23 +3231,49 @@
       };
     }
 
-    function renderAmaraPrayersAndSeasonalBubble() {
+    function renderAmaraPrayersAndRamadanImsak() {
       const now = new Date();
       const prayers = getAmaraPrayerTimes(now);
       const h = appState.hijriCalendar || detectAutoHijriDate(now);
+      const isRamadan = Number(h.month) === 9;
       const imsakIftar = getCurrentHijriImsakAndIftar(h);
 
       const fEl = document.getElementById("amaraFajrTime");
       const dEl = document.getElementById("amaraDhuhrTime");
       const mEl = document.getElementById("amaraMaghribTime");
+      const rowEl = document.getElementById("ramadanImsakIftarRow");
       const imEl = document.getElementById("tableImsakTime");
       const ifEl = document.getElementById("tableIftarTime");
+      const imsakBox = document.getElementById("imsakHighlightBox");
+      const iftarBox = document.getElementById("iftarHighlightBox");
 
       if (fEl) fEl.textContent = prayers.fajr;
       if (dEl) dEl.textContent = prayers.dhuhr;
       if (mEl) mEl.textContent = prayers.maghrib;
+
+      if (!rowEl) return;
+      if (!isRamadan) {
+        rowEl.classList.add("hidden");
+        return;
+      }
+
+      rowEl.classList.remove("hidden");
       if (imEl) imEl.textContent = imsakIftar.imsak;
       if (ifEl) ifEl.textContent = imsakIftar.iftar;
+
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const imsakMins = hhmmToMinutes(imsakIftar.imsak24);
+      const iftarMins = hhmmToMinutes(imsakIftar.iftar24);
+
+      const isImsakReached = imsakMins !== null && nowMins >= imsakMins && (iftarMins === null || nowMins < iftarMins);
+      const isIftarReached = iftarMins !== null && nowMins >= iftarMins;
+
+      if (imsakBox) {
+        imsakBox.classList.toggle("active-imsak", Boolean(isImsakReached));
+      }
+      if (iftarBox) {
+        iftarBox.classList.toggle("active-iftar", Boolean(isIftarReached));
+      }
     }
 
     function checkAmaraScheduledAlerts() {
@@ -3223,6 +3281,8 @@
       const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       const key = `${now.toDateString()}_${hhmm}`;
       if (lastTriggeredMinuteKey === key) return;
+
+      renderAmaraPrayersAndRamadanImsak();
 
       const prayers = getAmaraPrayerTimes(now);
       const person = getActiveSpeakerName();
@@ -3292,7 +3352,7 @@
       KhatmaDataLayer.saveState(appState);
       if (box) box.classList.add("hidden");
       renderHeaderDateAndRole();
-      renderAmaraPrayersAndSeasonalBubble();
+      renderAmaraPrayersAndRamadanImsak();
       renderAdminHijriSummary();
       if (fb) fb.innerHTML = `<div class="alert alert-info">تم تحديث اليوم الهجري حسب الرؤية.</div>`;
       await KhatmaDataLayer.pushFullStateToSupabase(appState);
@@ -3305,7 +3365,7 @@
       KhatmaDataLayer.saveState(appState);
       if (box) box.classList.add("hidden");
       renderHeaderDateAndRole();
-      renderAmaraPrayersAndSeasonalBubble();
+      renderAmaraPrayersAndRamadanImsak();
       renderAdminHijriSummary();
       if (fb) fb.innerHTML = `<div class="alert alert-info">تمت العودة لليوم الهجري التلقائي.</div>`;
       await KhatmaDataLayer.pushFullStateToSupabase(appState);
@@ -4315,7 +4375,7 @@
       }
 
       renderHeaderDateAndRole();
-      renderAmaraPrayersAndSeasonalBubble();
+      renderAmaraPrayersAndRamadanImsak();
       renderSubscriberSection();
       renderAdminSection(forceEditorSync);
     }
