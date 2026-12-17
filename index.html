@@ -1466,7 +1466,8 @@
         <input
           id="searchMemberInput"
           type="text"
-          placeholder="الاسم أو رقم الهاتف"
+          placeholder="ابحث بالاسم أو رقم الهاتف..."
+          autocomplete="off"
           oninput="renderAdminMembersList()"
         />
         <div id="memberEditFeedback"></div>
@@ -1474,7 +1475,25 @@
       </div>
 
       <div class="card">
-        <h2 class="card-title">رسائل التواصل (<span id="adminMessagesCount">0</span>)</h2>
+        <div class="member-row-head" style="margin-bottom: 6px;">
+          <h2 class="card-title" style="margin: 0;">رسائل التواصل (<span id="adminMessagesCount">0</span>)</h2>
+          <button type="button" class="btn btn-gold btn-xs" onclick="toggleReplyAllBar()">
+            الرد على الكل
+          </button>
+        </div>
+        <div id="replyAllBox" class="hijri-quick-editor hidden" style="margin-top: 0; margin-bottom: 7px;">
+          <input
+            id="replyAllTextInput"
+            type="text"
+            style="flex: 1; min-width: 170px;"
+            placeholder="اكتب رداً موحداً لجميع الرسائل..."
+            onkeydown="if(event.key==='Enter'){sendReplyToAllMessages();}"
+          />
+          <button type="button" class="btn btn-primary btn-xs" onclick="sendReplyToAllMessages()">
+            إرسال للكل
+          </button>
+        </div>
+        <div id="adminMessagesFeedback"></div>
         <div id="adminMessagesList"></div>
       </div>
 
@@ -1482,25 +1501,37 @@
       <div class="card">
         <h2 class="card-title">إعدادات الصوت</h2>
         <div class="actions-row">
-          <button id="toggleSoundPowerBtn" type="button" class="btn btn-primary btn-sm" onclick="toggleSoundPower()">
-            الأصوات: مفعّلة
+          <button id="toggleDefaultVoicesBtn" type="button" class="btn btn-primary btn-sm" onclick="toggleDefaultVoicesMode()">
+            تعطيل الأصوات الافتراضية
           </button>
-          <button type="button" class="btn btn-gold btn-sm" onclick="toggleAdhanVoiceMode()">
-            نمط الصوت: <span id="activeVoiceModeLabel">الأسماء (افتراضي)</span>
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="triggerSlotAudioUpload('adhan')">
-            رفع صوت الأذان
+          <button id="toggleUploadedVoicesBtn" type="button" class="btn btn-outline btn-sm" onclick="toggleUploadedVoicesMode()">
+            تفعيل الأصوات المرفوعة
           </button>
         </div>
 
         <div class="sound-slots-mini-grid">
           <div class="sound-slot-box">
-            <span id="slotStatus_imsak">الإمساك: افتراضي</span>
-            <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('imsak')">رفع</button>
+            <span id="slotStatus_adhan">الأذان: افتراضي</span>
+            <div class="actions-row" style="gap: 4px;">
+              <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('adhan')">رفع</button>
+              <button type="button" class="btn btn-gold btn-xs" title="استماع لصوت الأذان" aria-label="استماع لصوت الأذان" onclick="previewSoundSlot('adhan')">🔊</button>
+            </div>
           </div>
+
+          <div class="sound-slot-box">
+            <span id="slotStatus_imsak">الإمساك: افتراضي</span>
+            <div class="actions-row" style="gap: 4px;">
+              <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('imsak')">رفع</button>
+              <button type="button" class="btn btn-gold btn-xs" title="استماع لصوت الإمساك" aria-label="استماع لصوت الإمساك" onclick="previewSoundSlot('imsak')">🔊</button>
+            </div>
+          </div>
+
           <div class="sound-slot-box">
             <span id="slotStatus_eid">العيد: افتراضي</span>
-            <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('eid')">رفع</button>
+            <div class="actions-row" style="gap: 4px;">
+              <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('eid')">رفع</button>
+              <button type="button" class="btn btn-gold btn-xs" title="استماع لصوت العيد" aria-label="استماع لصوت العيد" onclick="previewSoundSlot('eid')">🔊</button>
+            </div>
           </div>
         </div>
 
@@ -1592,8 +1623,8 @@
     const TOTAL_SLOTS = 30;
     const BASE_THURSDAY_ISO = "2026-12-10";
 
-    const AMARA_LAT = 31.8356;
-    const AMARA_LNG = 47.1449;
+    const AMARA_LAT = 31.855;
+    const AMARA_LNG = 47.144;
     const KAABA_LAT = 21.4225;
     const KAABA_LNG = 39.8262;
     const HIJRI_MONTHS = [
@@ -1773,8 +1804,8 @@
           Math.tan(toRad(AMARA_LAT)) * Math.tan(decl);
         return toDeg(Math.acos(Math.max(-1, Math.min(1, c))));
       }
-      const haFajr = hourAngle(108);
-      const haMaghrib = hourAngle(90.833);
+      const haFajr = hourAngle(108.199);
+      const haMaghrib = hourAngle(93.991);
 
       const fajrMin = dhuhrMin - haFajr * 4;
       const maghribMin = dhuhrMin + haMaghrib * 4;
@@ -3165,22 +3196,86 @@
       }
     }
 
-    function speakMaleNatural(phrase, slotKey = "adhan", labelText = "جاري تشغيل التنبيه...") {
-      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
-      if (!ss.enabled) return;
+    function getDefaultPhraseForSlot(slotKey) {
+      if (slotKey === "imsak") return "حان وقت الإمساك";
+      if (slotKey === "eid") return "عيدكم مبارك وكل عام وأنتم بخير";
+      return "حان وقت الصلاة حي على الصلاة";
+    }
 
+    function normalizeSoundSettings(raw) {
+      const base = raw && typeof raw === "object" ? raw : {};
+      const uploadedSlots = {
+        adhan: Boolean(base.uploadedSlots && base.uploadedSlots.adhan),
+        imsak: Boolean(base.uploadedSlots && base.uploadedSlots.imsak),
+        eid: Boolean(base.uploadedSlots && base.uploadedSlots.eid)
+      };
+      const hasExplicitDefault = typeof base.defaultEnabled === "boolean";
+      const hasExplicitUploaded = typeof base.uploadedEnabled === "boolean";
+      const globalOn = typeof base.enabled === "boolean" ? base.enabled : true;
+
+      let uploadedEnabled = hasExplicitUploaded ? base.uploadedEnabled : Boolean(base.useUploadedAdhan);
+      let defaultEnabled = hasExplicitDefault ? base.defaultEnabled : (globalOn && !uploadedEnabled);
+
+      if (!globalOn) {
+        defaultEnabled = false;
+        uploadedEnabled = false;
+      } else if (uploadedEnabled && defaultEnabled) {
+        defaultEnabled = false;
+      }
+
+      return {
+        enabled: Boolean(defaultEnabled || uploadedEnabled),
+        defaultEnabled,
+        uploadedEnabled,
+        useUploadedAdhan: uploadedEnabled,
+        uploadedSlots
+      };
+    }
+
+    function speakMaleNatural(phrase, slotKey = "adhan", labelText = "جاري تشغيل التنبيه...") {
+      const ss = normalizeSoundSettings(appState.soundSettings);
+      const defaultText = getDefaultPhraseForSlot(slotKey);
+      const spokenText = phrase || defaultText;
       const hasUploadedForSlot = Boolean(ss.uploadedSlots && ss.uploadedSlots[slotKey]);
-      if (hasUploadedForSlot && (slotKey !== "adhan" || ss.useUploadedAdhan)) {
-        playUploadedSlotAudio(slotKey, labelText).then((played) => {
-          if (played) return;
-          runSpeechFallback(phrase, labelText);
-        }).catch(() => {
-          runSpeechFallback(phrase, labelText);
-        });
+
+      if (ss.uploadedEnabled) {
+        if (hasUploadedForSlot) {
+          playUploadedSlotAudio(slotKey, labelText).then((played) => {
+            if (played) return;
+            if (ss.defaultEnabled) runSpeechFallback(spokenText, labelText);
+          }).catch(() => {
+            if (ss.defaultEnabled) runSpeechFallback(spokenText, labelText);
+          });
+        } else if (ss.defaultEnabled) {
+          runSpeechFallback(spokenText, labelText);
+        }
         return;
       }
 
-      runSpeechFallback(phrase, labelText);
+      if (ss.defaultEnabled) {
+        runSpeechFallback(spokenText, labelText);
+      }
+    }
+
+    async function previewSoundSlot(slotKey) {
+      const fb = document.getElementById("soundSettingsFeedback");
+      const ss = normalizeSoundSettings(appState.soundSettings);
+      const defaultText = getDefaultPhraseForSlot(slotKey);
+      const slotNames = { adhan: "الأذان", imsak: "الإمساك", eid: "العيد" };
+      const label = `معاينة صوت ${slotNames[slotKey] || slotKey}`;
+
+      stopActiveAlertAudioImmediately();
+
+      if (ss.uploadedSlots && ss.uploadedSlots[slotKey]) {
+        const played = await playUploadedSlotAudio(slotKey, label);
+        if (played) {
+          if (fb) fb.innerHTML = `<div class="alert alert-info">جاري تشغيل الصوت المرفوع لـ ${slotNames[slotKey]}.</div>`;
+          return;
+        }
+      }
+
+      runSpeechFallback(defaultText, label);
+      if (fb) fb.innerHTML = `<div class="alert alert-info">معاينة الصوت الافتراضي: "${escapeHtml(defaultText)}"</div>`;
     }
 
     function runSpeechFallback(phrase, labelText) {
@@ -3205,36 +3300,49 @@
       } catch (e) {}
     }
 
-    function toggleSoundPower() {
-      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
-      ss.enabled = !ss.enabled;
-      if (!ss.enabled) {
+    function toggleDefaultVoicesMode() {
+      const ss = normalizeSoundSettings(appState.soundSettings);
+      const fb = document.getElementById("soundSettingsFeedback");
+      if (ss.defaultEnabled) {
+        ss.defaultEnabled = false;
         stopActiveAlertAudioImmediately();
+        if (fb) fb.innerHTML = `<div class="alert alert-info">تم تعطيل الأصوات الافتراضية.</div>`;
+      } else {
+        ss.defaultEnabled = true;
+        ss.uploadedEnabled = false;
+        ss.useUploadedAdhan = false;
+        if (fb) fb.innerHTML = `<div class="alert alert-info">تم تفعيل الأصوات الافتراضية وتعطيل الأصوات المرفوعة.</div>`;
       }
+      ss.enabled = Boolean(ss.defaultEnabled || ss.uploadedEnabled);
       appState.soundSettings = ss;
       KhatmaDataLayer.saveState(appState);
       renderSoundControlsView();
     }
 
-    function toggleAdhanVoiceMode() {
-      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+    function toggleUploadedVoicesMode() {
+      const ss = normalizeSoundSettings(appState.soundSettings);
       const fb = document.getElementById("soundSettingsFeedback");
-      const hasAdhan = Boolean(ss.uploadedSlots && ss.uploadedSlots.adhan);
+      const anyUploaded = Boolean(ss.uploadedSlots && (ss.uploadedSlots.adhan || ss.uploadedSlots.imsak || ss.uploadedSlots.eid));
 
-      if (!ss.useUploadedAdhan && !hasAdhan) {
-        if (fb) {
-          fb.innerHTML = `<div class="alert alert-info">ارفع صوت الأذان أولاً ليتفعل وضع الأذان المرفوع، أو يظل الصوت الافتراضي (الأسماء).</div>`;
+      if (ss.uploadedEnabled) {
+        ss.uploadedEnabled = false;
+        ss.useUploadedAdhan = false;
+        stopActiveAlertAudioImmediately();
+        if (fb) fb.innerHTML = `<div class="alert alert-info">تم تعطيل الأصوات المرفوعة.</div>`;
+      } else {
+        if (!anyUploaded) {
+          if (fb) fb.innerHTML = `<div class="alert alert-error">ارفع ملف صوتي أولاً (للأذان أو الإمساك أو العيد) قبل تفعيل الأصوات المرفوعة.</div>`;
+          return;
         }
-        return;
+        ss.uploadedEnabled = true;
+        ss.useUploadedAdhan = true;
+        ss.defaultEnabled = false;
+        if (fb) fb.innerHTML = `<div class="alert alert-info">تم تفعيل الأصوات المرفوعة وتعطيل الأصوات الافتراضية.</div>`;
       }
-
-      ss.useUploadedAdhan = !ss.useUploadedAdhan;
+      ss.enabled = Boolean(ss.defaultEnabled || ss.uploadedEnabled);
       appState.soundSettings = ss;
       KhatmaDataLayer.saveState(appState);
       renderSoundControlsView();
-      if (fb) {
-        fb.innerHTML = `<div class="alert alert-info">${ss.useUploadedAdhan ? "تم تفعيل صوت الأذان المرفوع بدون نطق الاسم." : "تمت العودة للصوت الافتراضي (الأسماء)."}</div>`;
-      }
     }
 
     function triggerSlotAudioUpload(slotKey) {
@@ -3255,15 +3363,17 @@
 
       try {
         await saveAudioBlobToDb(slotKey, file);
-        const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
-        ss.enabled = true;
+        const ss = normalizeSoundSettings(appState.soundSettings);
         ss.uploadedSlots = { ...(ss.uploadedSlots || {}), [slotKey]: true };
-        if (slotKey === "adhan") ss.useUploadedAdhan = true;
+        ss.uploadedEnabled = true;
+        ss.useUploadedAdhan = true;
+        ss.defaultEnabled = false;
+        ss.enabled = true;
         appState.soundSettings = ss;
         KhatmaDataLayer.saveState(appState);
         renderSoundControlsView();
         if (fb) {
-          fb.innerHTML = `<div class="alert alert-info">تم تحميل الصوت (${escapeHtml(file.name)}) وتفعيله بنجاح.</div>`;
+          fb.innerHTML = `<div class="alert alert-info">تم رفع الصوت (${escapeHtml(file.name)}) وتفعيل الأصوات المرفوعة تلقائياً.</div>`;
         }
       } catch (err) {
         if (fb) {
@@ -3273,21 +3383,24 @@
     }
 
     function renderSoundControlsView() {
-      const powerBtn = document.getElementById("toggleSoundPowerBtn");
-      const modeLabel = document.getElementById("activeVoiceModeLabel");
-      const ss = appState.soundSettings || { enabled: true, useUploadedAdhan: false, uploadedSlots: {} };
+      const defBtn = document.getElementById("toggleDefaultVoicesBtn");
+      const upBtn = document.getElementById("toggleUploadedVoicesBtn");
+      const ss = normalizeSoundSettings(appState.soundSettings);
 
-      if (powerBtn) {
-        powerBtn.textContent = ss.enabled ? "الأصوات: مفعّلة" : "الأصوات: متوقفة";
-        powerBtn.className = `btn btn-sm ${ss.enabled ? "btn-primary" : "btn-danger"}`;
+      if (defBtn) {
+        defBtn.textContent = ss.defaultEnabled ? "تعطيل الأصوات الافتراضية" : "تفعيل الأصوات الافتراضية";
+        defBtn.className = `btn btn-sm ${ss.defaultEnabled ? "btn-primary" : "btn-outline"}`;
       }
-      if (modeLabel) {
-        modeLabel.textContent = ss.useUploadedAdhan ? "أذان مرفوع" : "الأسماء (افتراضي)";
+      if (upBtn) {
+        upBtn.textContent = ss.uploadedEnabled ? "تعطيل الأصوات المرفوعة" : "تفعيل الأصوات المرفوعة";
+        upBtn.className = `btn btn-sm ${ss.uploadedEnabled ? "btn-primary" : "btn-outline"}`;
       }
 
       const slots = ss.uploadedSlots || {};
+      const adhanEl = document.getElementById("slotStatus_adhan");
       const imsakEl = document.getElementById("slotStatus_imsak");
       const eidEl = document.getElementById("slotStatus_eid");
+      if (adhanEl) adhanEl.textContent = `الأذان: ${slots.adhan ? "مرفوع" : "افتراضي"}`;
       if (imsakEl) imsakEl.textContent = `الإمساك: ${slots.imsak ? "مرفوع" : "افتراضي"}`;
       if (eidEl) eidEl.textContent = `العيد: ${slots.eid ? "مرفوع" : "افتراضي"}`;
     }
@@ -3360,21 +3473,20 @@
       renderAmaraPrayersAndRamadanImsak();
 
       const prayers = getAmaraPrayerTimes(now);
-      const person = getActiveSpeakerName();
 
       if (hhmm === prayers.fajr24) {
         lastTriggeredMinuteKey = key;
-        speakMaleNatural(`${person}، حان وقت صلاة الصبح، تقبّل الله أعمالكم`, "adhan", "أذان الصبح");
+        speakMaleNatural("حان وقت الصلاة حي على الصلاة", "adhan", "أذان الصبح");
         return;
       }
       if (hhmm === prayers.dhuhr24) {
         lastTriggeredMinuteKey = key;
-        speakMaleNatural(`${person}، حان وقت صلاة الظهر، تقبّل الله أعمالكم`, "adhan", "أذان الظهر");
+        speakMaleNatural("حان وقت الصلاة حي على الصلاة", "adhan", "أذان الظهر");
         return;
       }
       if (hhmm === prayers.maghrib24) {
         lastTriggeredMinuteKey = key;
-        speakMaleNatural(`${person}، حان وقت صلاة المغرب، تقبّل الله أعمالكم`, "adhan", "أذان المغرب");
+        speakMaleNatural("حان وقت الصلاة حي على الصلاة", "adhan", "أذان المغرب");
         return;
       }
 
@@ -3384,7 +3496,7 @@
 
       if (m === 10 && d >= 1 && d <= 3 && hhmm === "08:00") {
         lastTriggeredMinuteKey = key;
-        speakMaleNatural(`${person}، عيد فطر سعيد وكل عام وأنتم بألف خير، أعاده الله علينا وعليكم بقبول الأعمال`, "eid", "تنبيه العيد");
+        speakMaleNatural("عيدكم مبارك وكل عام وأنتم بخير", "eid", "تنبيه العيد");
         return;
       }
 
@@ -3392,7 +3504,7 @@
         const imsakIftar = getCurrentHijriImsakAndIftar(h);
         if (hhmm === imsakIftar.imsak24) {
           lastTriggeredMinuteKey = key;
-          speakMaleNatural(`${person}، حان الآن وقت الإمساك، تقبّل الله صيامكم وقيامكم`, "imsak", "تنبيه الإمساك");
+          speakMaleNatural("حان وقت الإمساك", "imsak", "تنبيه الإمساك");
         }
       }
     }
@@ -4224,12 +4336,61 @@
       renderAdminMessagesList();
     }
 
-    function saveAdminReply(messageId) {
-      const input = document.getElementById(`admin_reply_${messageId}`);
-      if (!input) return;
-      KhatmaDataLayer.replyToMessage(appState, messageId, input.value);
+    function toggleReplyAllBar() {
+      const box = document.getElementById("replyAllBox");
+      const inp = document.getElementById("replyAllTextInput");
+      if (!box) return;
+      box.classList.toggle("hidden");
+      if (!box.classList.contains("hidden") && inp) {
+        inp.focus();
+      }
+    }
+
+    function sendReplyToAllMessages() {
+      const inp = document.getElementById("replyAllTextInput");
+      const fb = document.getElementById("adminMessagesFeedback");
+      const box = document.getElementById("replyAllBox");
+      if (!inp) return;
+
+      const replyText = String(inp.value || "").trim();
+      if (!replyText) {
+        if (fb) fb.innerHTML = `<div class="alert alert-error">اكتب نص الرد الموحد أولاً.</div>`;
+        return;
+      }
+
+      const targets = (appState.messages || []).filter((m) => m.senderType !== "admin");
+      if (targets.length === 0) {
+        if (fb) fb.innerHTML = `<div class="alert alert-info">لا توجد رسائل واردة للرد عليها.</div>`;
+        return;
+      }
+
+      targets.forEach((m) => {
+        KhatmaDataLayer.replyToMessage(appState, m.id, replyText);
+      });
+
+      inp.value = "";
+      if (box) box.classList.add("hidden");
+      if (fb) fb.innerHTML = `<div class="alert alert-info">تم إرسال الرد الموحد إلى (${targets.length}) رسالة.</div>`;
       renderAdminMessagesList();
       renderSubscriberChatThread();
+    }
+
+    function saveAdminReply(messageId) {
+      const input = document.getElementById(`admin_reply_${messageId}`);
+      const fb = document.getElementById("adminMessagesFeedback");
+      if (!input) return;
+      const val = String(input.value || "").trim();
+      if (!val) {
+        if (fb) fb.innerHTML = `<div class="alert alert-error">اكتب نص الرد أولاً.</div>`;
+        return;
+      }
+      const ok = KhatmaDataLayer.replyToMessage(appState, messageId, val);
+      if (ok) {
+        input.value = "";
+        if (fb) fb.innerHTML = `<div class="alert alert-info">تم إرسال الرد بنجاح.</div>`;
+        renderAdminMessagesList();
+        renderSubscriberChatThread();
+      }
     }
 
     function renderAdminMessagesList() {
@@ -4258,11 +4419,12 @@
                    type="text"
                    class="phone-edit-input"
                    style="flex: 1; min-width: 165px;"
-                   placeholder="رد..."
-                   value="${escapeHtml(m.replyText || "")}"
+                   placeholder="اكتب الرد هنا..."
+                   value=""
+                   onkeydown="if(event.key==='Enter'){saveAdminReply('${m.id}');}"
                  />
                  <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminReply('${m.id}')">
-                   حفظ الرد
+                   إرسال رد
                  </button>
                </div>`
             : "";
