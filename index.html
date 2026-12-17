@@ -1507,6 +1507,9 @@
           <button id="toggleUploadedVoicesBtn" type="button" class="btn btn-outline btn-sm" onclick="toggleUploadedVoicesMode()">
             تفعيل الأصوات المرفوعة
           </button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="requestAppNotificationPermission()">
+            تفعيل الإشعارات
+          </button>
         </div>
 
         <div class="sound-slots-mini-grid">
@@ -1609,6 +1612,8 @@
     const SUPABASE_URL = "https://tbuhmyduhibhziwqhlxj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R5w8H9E_o165kLCzCzaZ7w_U2qwHbKI";
     const REST_BASE = `${SUPABASE_URL}/rest/v1`;
+    const AUDIO_BUCKET = "audio-alerts";
+    const STORAGE_BASE = `${SUPABASE_URL}/storage/v1`;
 
     const STORAGE_KEY = "quran_khatmat_actual_v8";
     const SAFETY_SNAPSHOT_KEY = "quran_khatmat_safety_snapshot_v1";
@@ -1948,11 +1953,18 @@
         imsakiyaTable: DEFAULT_IMSAAKIYA_TABLE,
         soundSettings: {
           enabled: true,
+          defaultEnabled: true,
+          uploadedEnabled: false,
           useUploadedAdhan: false,
           uploadedSlots: {
             adhan: false,
             imsak: false,
             eid: false
+          },
+          slotUrls: {
+            adhan: "",
+            imsak: "",
+            eid: ""
           }
         },
         templateConfig: {
@@ -2040,6 +2052,10 @@
             uploadedSlots: {
               ...seed.soundSettings.uploadedSlots,
               ...(parsed.soundSettings.uploadedSlots || {})
+            },
+            slotUrls: {
+              ...seed.soundSettings.slotUrls,
+              ...(parsed.soundSettings.slotUrls || {})
             }
           }
         : seed.soundSettings;
@@ -3193,18 +3209,95 @@
       return ADMIN_DISPLAY_NAME;
     }
 
+    async function uploadAudioToSupabaseStorage(slotKey, fileBlob) {
+      const extMatch = String((fileBlob && fileBlob.name) || "").match(/\.(mp3|m4a|aac|wav|ogg)$/i);
+      const ext = extMatch ? extMatch[1].toLowerCase() : "mp3";
+      const filePath = `${slotKey}.${ext}`;
+      const uploadUrl = `${STORAGE_BASE}/object/${AUDIO_BUCKET}/${filePath}`;
+      const contentType = fileBlob.type || (ext === "m4a" ? "audio/mp4" : "audio/mpeg");
+
+      const res = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Content-Type": contentType,
+          "x-upsert": "true"
+        },
+        body: fileBlob
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`Storage upload failed (${res.status}): ${errText}`);
+      }
+
+      return `${STORAGE_BASE}/object/public/${AUDIO_BUCKET}/${filePath}?v=${Date.now()}`;
+    }
+
+    function sendBrowserNotification(title, body, tagKey = "") {
+      try {
+        if (!("Notification" in window) || Notification.permission !== "granted") return false;
+        const options = {
+          body: String(body || ""),
+          icon: "./icon-192.png",
+          badge: "./icon-192.png",
+          dir: "rtl",
+          lang: "ar"
+        };
+        if (tagKey) options.tag = tagKey;
+        new Notification(title, options);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function requestAppNotificationPermission() {
+      const fb = document.getElementById("soundSettingsFeedback");
+      if (!("Notification" in window)) {
+        if (fb) fb.innerHTML = `<div class="alert alert-error">هذا المتصفح لا يدعم إشعارات النظام.</div>`;
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          sendBrowserNotification("الختمات القرآنية المباركة", "تم تفعيل الإشعارات بنجاح.", "notif_enabled");
+          if (fb) fb.innerHTML = `<div class="alert alert-info">تم تفعيل إشعارات التطبيق بنجاح.</div>`;
+        } else {
+          if (fb) fb.innerHTML = `<div class="alert alert-error">لم يتم السماح بالإشعارات من المتصفح.</div>`;
+        }
+      } catch (e) {}
+    }
+
     async function playUploadedSlotAudio(slotKey, labelText) {
       try {
+        const ss = normalizeSoundSettings(appState.soundSettings);
+        const cloudUrl = ss.slotUrls && ss.slotUrls[slotKey] ? String(ss.slotUrls[slotKey]).trim() : "";
+
+        if (!alertAudioEl) {
+          alertAudioEl = new Audio();
+        }
+        alertAudioEl.pause();
+
+        if (cloudUrl) {
+          releaseActiveAlertObjectUrl();
+          alertAudioEl.src = cloudUrl;
+          alertAudioEl.currentTime = 0;
+          const cleanup = () => hideLiveStopBar();
+          alertAudioEl.onended = cleanup;
+          alertAudioEl.onerror = cleanup;
+          showLiveStopBar(labelText || "جاري تشغيل الصوت...", 300000);
+          await alertAudioEl.play();
+          return true;
+        }
+
         const blob = await getAudioBlobFromDb(slotKey);
         if (!blob) return false;
         releaseActiveAlertObjectUrl();
         const objectUrl = URL.createObjectURL(blob);
         activeAlertObjectUrl = objectUrl;
 
-        if (!alertAudioEl) {
-          alertAudioEl = new Audio();
-        }
-        alertAudioEl.pause();
         alertAudioEl.src = objectUrl;
         alertAudioEl.currentTime = 0;
 
@@ -3227,17 +3320,23 @@
     }
 
     function getDefaultPhraseForSlot(slotKey) {
-      if (slotKey === "imsak") return "حان وقت الإمساك";
+      if (slotKey === "imsak") return "حان الآن موعد الإمساك";
+      if (slotKey === "iftar") return "حان الآن موعد الإفطار";
       if (slotKey === "eid") return "عيدكم مبارك وكل عام وأنتم بخير";
-      return "حان وقت الصلاة حي على الصلاة";
+      return "حان الآن موعد أذان الصلاة";
     }
 
     function normalizeSoundSettings(raw) {
       const base = raw && typeof raw === "object" ? raw : {};
+      const slotUrls = {
+        adhan: String((base.slotUrls && base.slotUrls.adhan) || "").trim(),
+        imsak: String((base.slotUrls && base.slotUrls.imsak) || "").trim(),
+        eid: String((base.slotUrls && base.slotUrls.eid) || "").trim()
+      };
       const uploadedSlots = {
-        adhan: Boolean(base.uploadedSlots && base.uploadedSlots.adhan),
-        imsak: Boolean(base.uploadedSlots && base.uploadedSlots.imsak),
-        eid: Boolean(base.uploadedSlots && base.uploadedSlots.eid)
+        adhan: Boolean((base.uploadedSlots && base.uploadedSlots.adhan) || slotUrls.adhan),
+        imsak: Boolean((base.uploadedSlots && base.uploadedSlots.imsak) || slotUrls.imsak),
+        eid: Boolean((base.uploadedSlots && base.uploadedSlots.eid) || slotUrls.eid)
       };
       const hasExplicitDefault = typeof base.defaultEnabled === "boolean";
       const hasExplicitUploaded = typeof base.uploadedEnabled === "boolean";
@@ -3258,7 +3357,8 @@
         defaultEnabled,
         uploadedEnabled,
         useUploadedAdhan: uploadedEnabled,
-        uploadedSlots
+        uploadedSlots,
+        slotUrls
       };
     }
 
@@ -3392,22 +3492,26 @@
       }
 
       try {
-        await saveAudioBlobToDb(slotKey, file);
+        await saveAudioBlobToDb(slotKey, file).catch(() => null);
+        const publicUrl = await uploadAudioToSupabaseStorage(slotKey, file);
         const ss = normalizeSoundSettings(appState.soundSettings);
         ss.uploadedSlots = { ...(ss.uploadedSlots || {}), [slotKey]: true };
+        ss.slotUrls = { ...(ss.slotUrls || {}), [slotKey]: publicUrl };
         ss.uploadedEnabled = true;
         ss.useUploadedAdhan = true;
         ss.defaultEnabled = false;
         ss.enabled = true;
         appState.soundSettings = ss;
+        appState.updatedAt = Date.now();
         KhatmaDataLayer.saveState(appState);
+        await KhatmaDataLayer.pushFullStateToSupabase(appState);
         renderSoundControlsView();
         if (fb) {
-          fb.innerHTML = `<div class="alert alert-info">تم رفع الصوت (${escapeHtml(file.name)}) وتفعيل الأصوات المرفوعة تلقائياً.</div>`;
+          fb.innerHTML = `<div class="alert alert-info">تم رفع الصوت (${escapeHtml(file.name)}) إلى السحابة وتفعيله لجميع المستخدمين.</div>`;
         }
       } catch (err) {
         if (fb) {
-          fb.innerHTML = `<div class="alert alert-error">تعذر حفظ الملف على هذا المتصفح، جرّب ملف MP3 أو M4A أصغر.</div>`;
+          fb.innerHTML = `<div class="alert alert-error">تعذر رفع الملف إلى السحابة: ${escapeHtml(err.message || "خطأ في الاتصال")}</div>`;
         }
       }
     }
@@ -3504,29 +3608,37 @@
 
       const prayers = getAmaraPrayerTimes(now);
 
-      if (hhmm === prayers.fajr24) {
-        lastTriggeredMinuteKey = key;
-        speakMaleNatural("حان وقت الصلاة حي على الصلاة", "adhan", "أذان الصبح");
-        return;
-      }
-      if (hhmm === prayers.dhuhr24) {
-        lastTriggeredMinuteKey = key;
-        speakMaleNatural("حان وقت الصلاة حي على الصلاة", "adhan", "أذان الظهر");
-        return;
-      }
-      if (hhmm === prayers.maghrib24) {
-        lastTriggeredMinuteKey = key;
-        speakMaleNatural("حان وقت الصلاة حي على الصلاة", "adhan", "أذان المغرب");
-        return;
-      }
-
       const h = appState.hijriCalendar || {};
       const m = Number(h.month);
       const d = Number(h.day);
 
+      if (hhmm === prayers.fajr24) {
+        lastTriggeredMinuteKey = key;
+        const msg = "حان الآن موعد أذان الصبح";
+        sendBrowserNotification("مواقيت الصلاة — العمارة", msg, `fajr_${key}`);
+        speakMaleNatural(msg, "adhan", msg);
+        return;
+      }
+      if (hhmm === prayers.dhuhr24) {
+        lastTriggeredMinuteKey = key;
+        const msg = "حان الآن موعد أذان الظهر";
+        sendBrowserNotification("مواقيت الصلاة — العمارة", msg, `dhuhr_${key}`);
+        speakMaleNatural(msg, "adhan", msg);
+        return;
+      }
+      if (hhmm === prayers.maghrib24) {
+        lastTriggeredMinuteKey = key;
+        const msg = m === 9 ? "حان الآن موعد أذان المغرب والإفطار" : "حان الآن موعد أذان المغرب";
+        sendBrowserNotification("مواقيت الصلاة — العمارة", msg, `maghrib_${key}`);
+        speakMaleNatural(msg, "adhan", msg);
+        return;
+      }
+
       if (m === 10 && d >= 1 && d <= 3 && hhmm === "08:00") {
         lastTriggeredMinuteKey = key;
-        speakMaleNatural("عيدكم مبارك وكل عام وأنتم بخير", "eid", "تنبيه العيد");
+        const msg = "عيدكم مبارك وكل عام وأنتم بخير";
+        sendBrowserNotification("تهنئة العيد", msg, `eid_${key}`);
+        speakMaleNatural(msg, "eid", "تنبيه العيد");
         return;
       }
 
@@ -3534,9 +3646,50 @@
         const imsakIftar = getCurrentHijriImsakAndIftar(h);
         if (hhmm === imsakIftar.imsak24) {
           lastTriggeredMinuteKey = key;
-          speakMaleNatural("حان وقت الإمساك", "imsak", "تنبيه الإمساك");
+          const msg = "حان الآن موعد الإمساك";
+          sendBrowserNotification("إمساكية رمضان", msg, `imsak_${key}`);
+          speakMaleNatural(msg, "imsak", msg);
+          return;
+        }
+        if (hhmm === imsakIftar.iftar24 && hhmm !== prayers.maghrib24) {
+          lastTriggeredMinuteKey = key;
+          const msg = "حان الآن موعد الإفطار";
+          sendBrowserNotification("إمساكية رمضان", msg, `iftar_${key}`);
+          speakMaleNatural(msg, "adhan", msg);
+          return;
         }
       }
+
+      // تذكير الختمة الأسبوعية (من الثلاثاء إلى الجمعة)
+      checkWeeklyKhatmaReminder(now);
+    }
+
+    function checkWeeklyKhatmaReminder(nowDate) {
+      if (sessionRole !== "subscriber" || !activeSubscriberPhone) return;
+      const dow = nowDate.getDay(); // 0=الأحد, 2=الثلاثاء, 3=الأربعاء, 4=الخميس, 5=الجمعة
+      if (![2, 3, 4, 5].includes(dow)) return;
+      const todayKey = `khatma_rem_w${appState.currentWeek}_${nowDate.getFullYear()}_${nowDate.getMonth()}_${nowDate.getDate()}_${activeSubscriberPhone}`;
+      if (localStorage.getItem(todayKey)) return;
+
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      if (matches.length === 0) return;
+      const pending = matches.filter((m) => !KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id).completed);
+      if (pending.length === 0) return;
+
+      const partsList = pending.map((m) => {
+        const j = KhatmaDataLayer.calculateJuzForWeek(m.baseJuz, appState.currentWeek);
+        return `الجزء ${j}`;
+      }).join("، ");
+
+      const dayTitles = {
+        2: "بداية تذكير الختمة الأسبوعية (الثلاثاء)",
+        3: "تذكير منتصف الأسبوع (الأربعاء)",
+        4: "تذكير ليلة الجمعة المباركة (الخميس)",
+        5: "تذكير ختام الختمة الأسبوعية (الجمعة)"
+      };
+      const bodyText = `الأجزاء المكلف بقراءتها لهذا الأسبوع: ${partsList}.`;
+      sendBrowserNotification(dayTitles[dow] || "تذكير الختمة", bodyText, todayKey);
+      localStorage.setItem(todayKey, "1");
     }
 
     function toggleHijriQuickEditor() {
@@ -3803,6 +3956,9 @@
           KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, m.id, "completed");
         }
       });
+      if (mode === "completed") {
+        sendBrowserNotification("الختمات القرآنية المباركة", "تقبل الله أعمالكم", `done_w${appState.currentWeek}_${activeSubscriberPhone}`);
+      }
 
       renderSubscriberSection();
       if (sessionRole === "admin") {
