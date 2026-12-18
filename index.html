@@ -1337,7 +1337,7 @@
         <div class="welcome-greeting-text">مرحباً بكم: <span id="subName"></span></div>
         <div class="welcome-subrow">
           <span id="subNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
-          <button type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
+          <button id="subNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
             تفعيل الإشعارات
           </button>
         </div>
@@ -1432,7 +1432,7 @@
         <div class="welcome-greeting-text">مرحباً بكم: <span>أبو تقى</span></div>
         <div class="welcome-subrow">
           <span id="adminNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
-          <button type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
+          <button id="adminNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
             تفعيل الإشعارات
           </button>
         </div>
@@ -3474,6 +3474,12 @@
       const admLbl = document.getElementById("adminNotifStatusText");
       if (subLbl) subLbl.textContent = labelText;
       if (admLbl) admLbl.textContent = labelText;
+
+      const isGranted = perm === "granted";
+      const subBtn = document.getElementById("subNotifEnableBtn");
+      const admBtn = document.getElementById("adminNotifEnableBtn");
+      if (subBtn) subBtn.classList.toggle("hidden", isGranted);
+      if (admBtn) admBtn.classList.toggle("hidden", isGranted);
     }
 
     function shouldShowNotifSoftBanner() {
@@ -4933,52 +4939,96 @@
       const countEl = document.getElementById("adminMessagesCount");
       if (!container || !countEl) return;
 
-      countEl.textContent = String(appState.messages.length);
+      // Group messages by subscriber phone (falling back to name)
+      const threadsMap = new Map();
+      (appState.messages || []).forEach((m) => {
+        const phoneKey = KhatmaDataLayer.normalizePhone(m.senderPhone);
+        const nameKey = m.senderType === "admin"
+          ? normalizeNameKey(m.targetName || "مشترك")
+          : normalizeNameKey(m.senderName || "مشترك");
+        const threadKey = phoneKey || `name:${nameKey}`;
 
-      if (appState.messages.length === 0) {
-        container.innerHTML = `<div style="color: var(--text-muted); font-size: 12px;">لا توجد رسائل.</div>`;
+        if (!threadsMap.has(threadKey)) {
+          threadsMap.set(threadKey, {
+            key: threadKey,
+            phone: phoneKey,
+            displayName: m.senderType === "admin" ? (m.targetName || "مشترك") : (m.senderName || "مشترك"),
+            messages: [],
+            latestTs: 0,
+            latestIncomingMsgId: null
+          });
+        }
+        const t = threadsMap.get(threadKey);
+        t.messages.push(m);
+        const ts = Number(m.timestamp) || 0;
+        if (ts >= t.latestTs) t.latestTs = ts;
+        if (m.senderType !== "admin" && (!t.displayName || t.displayName === "مشترك")) {
+          t.displayName = m.senderName || "مشترك";
+        }
+      });
+
+      const threads = Array.from(threadsMap.values()).sort((a, b) => b.latestTs - a.latestTs);
+      countEl.textContent = String(threads.length);
+
+      if (threads.length === 0) {
+        container.innerHTML = `<div style="color: var(--text-muted); font-size: 12px;">لا توجد محادثات.</div>`;
         return;
       }
 
-      container.innerHTML = appState.messages
-        .map((m) => {
-          const isOpen = String(expandedMessageId) === String(m.id);
-          const displaySender = m.senderType === "admin"
-            ? `${ADMIN_DISPLAY_NAME} ← ${escapeHtml(m.targetName || "مشترك")}`
-            : escapeHtml(m.senderName);
+      container.innerHTML = threads
+        .map((t) => {
+          const isOpen = String(expandedMessageId) === String(t.key);
+          // Sort messages chronologically inside the chat (oldest top, newest bottom)
+          const sortedMsgs = [...t.messages].sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
+          // Pick the latest incoming subscriber message id for replying
+          const lastIncoming = [...sortedMsgs].reverse().find((m) => m.senderType !== "admin");
+          const replyTargetId = lastIncoming ? lastIncoming.id : sortedMsgs[sortedMsgs.length - 1].id;
 
-          const replyBox = m.senderType !== "admin"
-            ? `<div class="phone-edit-bar">
-                 <input
-                   id="admin_reply_${m.id}"
-                   type="text"
-                   class="phone-edit-input"
-                   style="flex: 1; min-width: 165px;"
-                   placeholder="اكتب الرد هنا..."
-                   value=""
-                   onfocus="isEditingMessageReply = true;"
-                   oninput="isEditingMessageReply = true;"
-                   onblur="setTimeout(() => { isEditingMessageReply = hasActiveMessageReplyInput(); }, 180);"
-                   onkeydown="if(event.key==='Enter'){saveAdminReply('${m.id}');}"
-                 />
-                 <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminReply('${m.id}')">
-                   إرسال رد
-                 </button>
-               </div>`
-            : "";
+          const chatBubblesHtml = sortedMsgs
+            .map((m) => {
+              const isAdmin = m.senderType === "admin";
+              const bubbleClass = isAdmin ? "chat-msg-admin" : "chat-msg-sub";
+              const metaLabel = isAdmin
+                ? `${ADMIN_DISPLAY_NAME} • ${escapeHtml(m.createdAt)}`
+                : `${escapeHtml(m.senderName)} • ${escapeHtml(m.createdAt)}`;
+              return `
+                <div class="chat-msg ${bubbleClass}">
+                  <div class="chat-meta">${metaLabel}</div>
+                  <div>${escapeHtml(m.text)}</div>
+                </div>
+              `;
+            })
+            .join("");
 
           return `
             <div class="msg-accordion-item">
-              <button type="button" class="msg-accordion-trigger" onclick="toggleMessageAccordion('${m.id}')">
-                <span>${displaySender}</span>
+              <button type="button" class="msg-accordion-trigger" onclick="toggleMessageAccordion('${escapeHtml(t.key)}')">
+                <span>${escapeHtml(t.displayName)}</span>
                 <span>${isOpen ? "−" : "+"}</span>
               </button>
               ${
                 isOpen
                   ? `<div class="msg-accordion-body">
-                       <div style="margin-bottom: 4px;">${escapeHtml(m.text)}</div>
-                       <div class="chat-meta">${escapeHtml(m.createdAt)}</div>
-                       ${replyBox}
+                       <div class="chat-thread" style="max-height: 220px; margin-bottom: 6px;">
+                         ${chatBubblesHtml}
+                       </div>
+                       <div class="phone-edit-bar">
+                         <input
+                           id="admin_reply_${replyTargetId}"
+                           type="text"
+                           class="phone-edit-input"
+                           style="flex: 1; min-width: 165px;"
+                           placeholder="اكتب الرد هنا..."
+                           value=""
+                           onfocus="isEditingMessageReply = true;"
+                           oninput="isEditingMessageReply = true;"
+                           onblur="setTimeout(() => { isEditingMessageReply = hasActiveMessageReplyInput(); }, 180);"
+                           onkeydown="if(event.key==='Enter'){saveAdminReply('${replyTargetId}');}"
+                         />
+                         <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminReply('${replyTargetId}')">
+                           إرسال رد
+                         </button>
+                       </div>
                      </div>`
                   : ""
               }
