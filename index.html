@@ -598,16 +598,23 @@
 
     .admin-single-bar-actions {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
       margin-top: 7px;
     }
 
+    @media (min-width: 600px) {
+      .admin-single-bar-actions {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
     .admin-single-bar-actions .btn {
       width: 100%;
-      padding: 5px 4px;
-      font-size: 12.5px;
-      min-height: 33px;
+      padding: 5px 6px;
+      font-size: 12px;
+      min-height: 34px;
+      line-height: 1.25;
     }
 
     .report-two-actions {
@@ -1450,6 +1457,9 @@
           </button>
           <button class="btn btn-outline" type="button" onclick="shareToWhatsapp()">
             إرسال واتساب
+          </button>
+          <button id="sendWeeklyPushBtn" class="btn btn-blue" type="button" onclick="sendWeeklyKhatmaPushNotification()">
+            إرسال إشعار
           </button>
         </div>
         <div id="whatsappActionMessage"></div>
@@ -4476,6 +4486,7 @@
       if (forceEditorSync || !isEditingWhatsappBox) {
         loadDigestIntoEditor();
       }
+      updateWeeklyPushButtonLabel();
       renderAdminHijriSummary();
       renderSoundControlsView();
       renderStatusBoardsAndReport();
@@ -4712,6 +4723,78 @@
       }
     }
 
+    async function invokeSendPushFunction(payload) {
+      const fnUrl = `${SUPABASE_URL}/functions/v1/send-push`;
+      const res = await fetch(fnUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+        },
+        body: JSON.stringify(payload || {})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `send-push failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function updateWeeklyPushButtonLabel() {
+      const btn = document.getElementById("sendWeeklyPushBtn");
+      if (!btn) return;
+      const dateLabel = KhatmaDataLayer.getDateOnlyLabel(appState.currentWeek);
+      btn.textContent = `إرسال إشعار (${dateLabel})`;
+    }
+
+    async function sendWeeklyKhatmaPushNotification() {
+      const btn = document.getElementById("sendWeeklyPushBtn");
+      const msgBox = document.getElementById("whatsappActionMessage");
+      const weekNum = Number(appState.currentWeek) || 0;
+      const dateOnly = KhatmaDataLayer.getDateOnlyLabel(weekNum);
+      const thursdayLabel = KhatmaDataLayer.getThursdayDateLabel(weekNum);
+
+      if (btn) btn.disabled = true;
+      if (msgBox) {
+        msgBox.innerHTML = `<div class="alert alert-info">جاري إرسال إشعار ختمة الأسبوع (${escapeHtml(dateOnly)})...</div>`;
+      }
+
+      try {
+        const result = await invokeSendPushFunction({
+          title: "الختمات القرآنية المباركة",
+          body: `تم نشر جدول ختمة الأسبوع (${thursdayLabel}) — يرجى الاطلاع على الجزء المكلف به وتأكيد العلم.`,
+          tag: `khatma_week_${weekNum}_${Date.now()}`,
+          url: "./"
+        });
+        if (msgBox) {
+          const sentCount = typeof result.sentCount === "number" ? result.sentCount : 0;
+          msgBox.innerHTML = `<div class="alert alert-info">تم إرسال إشعار ختمة الأسبوع (${escapeHtml(dateOnly)}) بنجاح (${sentCount} جهاز).</div>`;
+        }
+      } catch (err) {
+        if (msgBox) {
+          msgBox.innerHTML = `<div class="alert alert-error">تعذر إرسال الإشعار: ${escapeHtml(err.message || "خطأ في الاتصال")}</div>`;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+        updateWeeklyPushButtonLabel();
+      }
+    }
+
+    function notifySubscriberOfAdminReply(targetPhone, targetName, replyText) {
+      const cleanPhone = KhatmaDataLayer.normalizePhone(targetPhone);
+      if (!cleanPhone) return;
+      const shortReply = String(replyText || "").trim();
+      const preview = shortReply.length > 90 ? shortReply.slice(0, 87) + "..." : shortReply;
+      invokeSendPushFunction({
+        phone: cleanPhone,
+        title: `رد من الإدارة (${ADMIN_DISPLAY_NAME})`,
+        body: preview || "وصلتك رسالة جديدة من الإدارة.",
+        tag: `admin_reply_${cleanPhone}_${Date.now()}`,
+        url: "./"
+      }).catch(() => {});
+    }
+
     function sendReplyToAllMessages() {
       const inp = document.getElementById("replyAllTextInput");
       const fb = document.getElementById("adminMessagesFeedback");
@@ -4730,13 +4813,19 @@
         return;
       }
 
+      const notifiedPhones = new Set();
       targets.forEach((m) => {
         KhatmaDataLayer.replyToMessage(appState, m.id, replyText);
+        const pKey = KhatmaDataLayer.normalizePhone(m.senderPhone);
+        if (pKey && !notifiedPhones.has(pKey)) {
+          notifiedPhones.add(pKey);
+          notifySubscriberOfAdminReply(pKey, m.senderName, replyText);
+        }
       });
 
       inp.value = "";
       if (box) box.classList.add("hidden");
-      if (fb) fb.innerHTML = `<div class="alert alert-info">تم إرسال الرد الموحد إلى (${targets.length}) رسالة.</div>`;
+      if (fb) fb.innerHTML = `<div class="alert alert-info">تم إرسال الرد الموحد وإشعار المشتركين (${notifiedPhones.size}).</div>`;
       renderAdminMessagesList();
       renderSubscriberChatThread();
     }
@@ -4750,10 +4839,14 @@
         if (fb) fb.innerHTML = `<div class="alert alert-error">اكتب نص الرد أولاً.</div>`;
         return;
       }
+      const targetMsg = (appState.messages || []).find((m) => String(m.id) === String(messageId));
       const ok = KhatmaDataLayer.replyToMessage(appState, messageId, val);
       if (ok) {
+        if (targetMsg && targetMsg.senderPhone) {
+          notifySubscriberOfAdminReply(targetMsg.senderPhone, targetMsg.senderName, val);
+        }
         input.value = "";
-        if (fb) fb.innerHTML = `<div class="alert alert-info">تم إرسال الرد بنجاح.</div>`;
+        if (fb) fb.innerHTML = `<div class="alert alert-info">تم إرسال الرد وإشعار المشترك بنجاح.</div>`;
         renderAdminMessagesList();
         renderSubscriberChatThread();
       }
