@@ -1614,6 +1614,69 @@
     const REST_BASE = `${SUPABASE_URL}/rest/v1`;
     const AUDIO_BUCKET = "audio-alerts";
     const STORAGE_BASE = `${SUPABASE_URL}/storage/v1`;
+    const VAPID_PUBLIC_KEY = "BOoQfCPK2TFGJ62JoHPTkcJJGjTbf9aJXPEm_k88e_R9Xrn81rniIFKI7-CPuf7bZ1rcybCarLDFbRzenGGLc3w";
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function syncPushSubscriptionToSupabase(subscriptionObj, roleLabel = "", phoneLabel = "") {
+      if (!subscriptionObj || !VAPID_PUBLIC_KEY) return false;
+      const jsonSub = typeof subscriptionObj.toJSON === "function" ? subscriptionObj.toJSON() : subscriptionObj;
+      const endpoint = String(jsonSub.endpoint || "").trim();
+      if (!endpoint) return false;
+
+      const subId = "push_" + btoa(unescape(encodeURIComponent(endpoint))).slice(-48).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const activePhone = phoneLabel || (sessionRole === "subscriber" ? KhatmaDataLayer.normalizePhone(activeSubscriberPhone) : "admin");
+      const activeRole = roleLabel || sessionRole || "guest";
+      const displayName = activeRole === "admin" ? ADMIN_DISPLAY_NAME : getActiveSpeakerName();
+
+      try {
+        await SupabaseClient.upsert("push_subscriptions", [{
+          id: subId,
+          endpoint: endpoint,
+          subscription_json: JSON.stringify(jsonSub),
+          role: activeRole,
+          subscriber_phone: activePhone,
+          subscriber_name: displayName,
+          updated_at: new Date().toISOString()
+        }], "id");
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function subscribeDeviceToWebPush(forcePrompt = false) {
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+        if (!VAPID_PUBLIC_KEY || !VAPID_PUBLIC_KEY.trim()) return null;
+
+        const reg = await navigator.serviceWorker.ready;
+        if (!reg || !reg.pushManager) return null;
+
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub && (forcePrompt || Notification.permission === "granted")) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY.trim())
+          });
+        }
+        if (sub) {
+          await syncPushSubscriptionToSupabase(sub);
+        }
+        return sub;
+      } catch (e) {
+        return null;
+      }
+    }
 
     const STORAGE_KEY = "quran_khatmat_actual_v8";
     const SAFETY_SNAPSHOT_KEY = "quran_khatmat_safety_snapshot_v1";
@@ -3235,7 +3298,7 @@
       return `${STORAGE_BASE}/object/public/${AUDIO_BUCKET}/${filePath}?v=${Date.now()}`;
     }
 
-    function sendBrowserNotification(title, body, tagKey = "") {
+    function sendBrowserNotification(title, body, tagKey = "", customOpts = {}) {
       try {
         if (!("Notification" in window) || Notification.permission !== "granted") return false;
         const options = {
@@ -3243,10 +3306,35 @@
           icon: "./icon-192.png",
           badge: "./icon-192.png",
           dir: "rtl",
-          lang: "ar"
+          lang: "ar",
+          timestamp: Date.now(),
+          vibrate: customOpts.vibrate || [180, 90, 180],
+          renotify: true,
+          requireInteraction: Boolean(customOpts.requireInteraction),
+          data: {
+            url: customOpts.url || "./",
+            kind: customOpts.kind || "general",
+            ...(customOpts.data || {})
+          }
         };
+        if (Array.isArray(customOpts.actions) && customOpts.actions.length > 0) {
+          options.actions = customOpts.actions;
+        }
         if (tagKey) options.tag = tagKey;
-        new Notification(title, options);
+
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready.then((reg) => {
+            if (reg && typeof reg.showNotification === "function") {
+              reg.showNotification(title, options);
+            } else {
+              new Notification(title, options);
+            }
+          }).catch(() => {
+            try { new Notification(title, options); } catch (e2) {}
+          });
+        } else {
+          new Notification(title, options);
+        }
         return true;
       } catch (e) {
         return false;
@@ -3262,7 +3350,13 @@
       try {
         const perm = await Notification.requestPermission();
         if (perm === "granted") {
-          sendBrowserNotification("الختمات القرآنية المباركة", "تم تفعيل الإشعارات بنجاح.", "notif_enabled");
+          subscribeDeviceToWebPush(true).catch(() => null);
+          sendBrowserNotification(
+            "الختمات القرآنية المباركة",
+            "تم تفعيل الإشعارات بنجاح — ستصلك التنبيهات والتحديثات بأبهى صورة.",
+            "notif_enabled",
+            { kind: "welcome" }
+          );
           if (fb) fb.innerHTML = `<div class="alert alert-info">تم تفعيل إشعارات التطبيق بنجاح.</div>`;
         } else {
           if (fb) fb.innerHTML = `<div class="alert alert-error">لم يتم السماح بالإشعارات من المتصفح.</div>`;
@@ -3688,7 +3782,17 @@
         5: "تذكير ختام الختمة الأسبوعية (الجمعة)"
       };
       const bodyText = `الأجزاء المكلف بقراءتها لهذا الأسبوع: ${partsList}.`;
-      sendBrowserNotification(dayTitles[dow] || "تذكير الختمة", bodyText, todayKey);
+      sendBrowserNotification(
+        dayTitles[dow] || "تذكير الختمة",
+        bodyText,
+        todayKey,
+        {
+          kind: "weekly_reminder",
+          actions: [
+            { action: "open_app", title: "فتح الختمة" }
+          ]
+        }
+      );
       localStorage.setItem(todayKey, "1");
     }
 
@@ -3881,6 +3985,7 @@
         localStorage.removeItem(SAVED_PHONE_KEY);
         input.value = "";
         renderAll(true);
+        subscribeDeviceToWebPush(false).catch(() => null);
         refreshSyncNow();
         return;
       }
@@ -3957,7 +4062,12 @@
         }
       });
       if (mode === "completed") {
-        sendBrowserNotification("الختمات القرآنية المباركة", "تقبل الله أعمالكم", `done_w${appState.currentWeek}_${activeSubscriberPhone}`);
+        sendBrowserNotification(
+          "الختمات القرآنية المباركة",
+          "تقبل الله أعمالكم — أتممت قراءة الأجزاء المكلف بها لهذا الأسبوع",
+          `done_w${appState.currentWeek}_${activeSubscriberPhone}`,
+          { kind: "khatma_completed" }
+        );
       }
 
       renderSubscriberSection();
