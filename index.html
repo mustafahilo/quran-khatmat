@@ -680,9 +680,29 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--green-dark);
+    }
+
+    .welcome-greeting-text {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .welcome-subrow {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(45, 106, 79, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .notif-status-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--green-dark);
     }
 
     .highlighted-assignments-card {
@@ -1278,7 +1298,14 @@
 
     <main id="subscriberView" class="hidden">
       <div id="subscriberWelcomeBanner" class="subscriber-welcome-line welcome-anim">
-        مرحباً بكم: <span id="subName"></span>
+        <div class="welcome-greeting-text">مرحباً بكم: <span id="subName"></span></div>
+        <div class="welcome-subrow">
+          <span id="subNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
+          <button type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
+            تفعيل الإشعارات
+          </button>
+        </div>
+        <div id="subNotifFeedback"></div>
       </div>
 
       <div class="card highlighted-assignments-card">
@@ -1357,6 +1384,17 @@
     </main>
 
     <section id="adminView" class="hidden">
+      <div id="adminWelcomeBanner" class="subscriber-welcome-line welcome-anim">
+        <div class="welcome-greeting-text">مرحباً بكم: <span>أبو تقى</span></div>
+        <div class="welcome-subrow">
+          <span id="adminNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
+          <button type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
+            تفعيل الإشعارات
+          </button>
+        </div>
+        <div id="adminNotifFeedback"></div>
+      </div>
+
       <div class="card">
         <div class="member-row-head">
           <h2 class="card-title" style="margin: 0;">قائمة الختمات والتبليغات الأسبوعية</h2>
@@ -3341,14 +3379,43 @@
       }
     }
 
+    function updateNotifStatusLabels() {
+      const supported = "Notification" in window;
+      const perm = supported ? Notification.permission : "denied";
+      const labelText = !supported
+        ? "الإشعارات غير مدعومة في هذا المتصفح"
+        : perm === "granted"
+          ? "الإشعارات مفعّلة"
+          : perm === "denied"
+            ? "الإشعارات محظورة من المتصفح"
+            : "الإشعارات غير مفعّلة بعد";
+
+      const subLbl = document.getElementById("subNotifStatusText");
+      const admLbl = document.getElementById("adminNotifStatusText");
+      if (subLbl) subLbl.textContent = labelText;
+      if (admLbl) admLbl.textContent = labelText;
+    }
+
+    function setNotificationFeedbackHtml(htmlStr) {
+      const targets = [
+        document.getElementById("subNotifFeedback"),
+        document.getElementById("adminNotifFeedback"),
+        document.getElementById("soundSettingsFeedback")
+      ];
+      targets.forEach((el) => {
+        if (el) el.innerHTML = htmlStr;
+      });
+    }
+
     async function requestAppNotificationPermission() {
-      const fb = document.getElementById("soundSettingsFeedback");
       if (!("Notification" in window)) {
-        if (fb) fb.innerHTML = `<div class="alert alert-error">هذا المتصفح لا يدعم إشعارات النظام.</div>`;
+        updateNotifStatusLabels();
+        setNotificationFeedbackHtml(`<div class="alert alert-error">هذا المتصفح لا يدعم إشعارات النظام.</div>`);
         return;
       }
       try {
         const perm = await Notification.requestPermission();
+        updateNotifStatusLabels();
         if (perm === "granted") {
           subscribeDeviceToWebPush(true).catch(() => null);
           sendBrowserNotification(
@@ -3357,11 +3424,13 @@
             "notif_enabled",
             { kind: "welcome" }
           );
-          if (fb) fb.innerHTML = `<div class="alert alert-info">تم تفعيل إشعارات التطبيق بنجاح.</div>`;
+          setNotificationFeedbackHtml(`<div class="alert alert-info">تم تفعيل إشعارات التطبيق بنجاح.</div>`);
         } else {
-          if (fb) fb.innerHTML = `<div class="alert alert-error">لم يتم السماح بالإشعارات من المتصفح.</div>`;
+          setNotificationFeedbackHtml(`<div class="alert alert-error">لم يتم السماح بالإشعارات من المتصفح. فعّلها من إعدادات الموقع في المتصفح.</div>`);
         }
-      } catch (e) {}
+      } catch (e) {
+        updateNotifStatusLabels();
+      }
     }
 
     async function playUploadedSlotAudio(slotKey, labelText) {
@@ -3826,6 +3895,7 @@
       KhatmaDataLayer.saveState(appState);
       if (box) box.classList.add("hidden");
       renderHeaderDateAndRole();
+      updateNotifStatusLabels();
       renderAmaraPrayersAndRamadanImsak();
       renderAdminHijriSummary();
       if (fb) fb.innerHTML = `<div class="alert alert-info">تم تحديث اليوم الهجري حسب الرؤية.</div>`;
