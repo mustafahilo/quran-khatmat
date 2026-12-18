@@ -712,6 +712,35 @@
       color: var(--green-dark);
     }
 
+    .notif-soft-banner {
+      background: linear-gradient(135deg, var(--gold-soft), #f0f9f4);
+      border: 1.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .notif-soft-banner-text {
+      flex: 1;
+      min-width: 190px;
+      line-height: 1.35;
+    }
+
+    .notif-soft-banner-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
     .highlighted-assignments-card {
       background: linear-gradient(180deg, #f3faf6 0%, #ffffff 100%);
       border: 1.8px solid var(--green-mid);
@@ -1315,6 +1344,14 @@
         <div id="subNotifFeedback"></div>
       </div>
 
+      <div id="subNotifSoftBanner" class="notif-soft-banner hidden">
+        <div class="notif-soft-banner-text">لتصلك الختمة الأسبوعية وردود الإدارة حتى والهاتف مقفل، فعّل الإشعارات مرة واحدة.</div>
+        <div class="notif-soft-banner-actions">
+          <button type="button" class="btn btn-primary btn-xs" onclick="activateNotifFromSoftBanner()">تفعيل الآن</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="snoozeNotifSoftBanner()">لاحقاً</button>
+        </div>
+      </div>
+
       <div class="card highlighted-assignments-card">
         <div id="topConfirmationBanner" class="top-confirmation-banner hidden"></div>
         <h3 class="card-title">الأجزاء المكلف بقراءتها لهذا الأسبوع</h3>
@@ -1400,6 +1437,14 @@
           </button>
         </div>
         <div id="adminNotifFeedback"></div>
+      </div>
+
+      <div id="adminNotifSoftBanner" class="notif-soft-banner hidden">
+        <div class="notif-soft-banner-text">لتصلك تنبيهات ورسائل المشتركين مباشرة حتى والصفحة مغلقة، فعّل الإشعارات مرة واحدة.</div>
+        <div class="notif-soft-banner-actions">
+          <button type="button" class="btn btn-primary btn-xs" onclick="activateNotifFromSoftBanner()">تفعيل الآن</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="snoozeNotifSoftBanner()">لاحقاً</button>
+        </div>
       </div>
 
       <div class="card">
@@ -2539,7 +2584,8 @@
             weekNumber: msgObj.weekNumber,
             text: msgObj.text,
             replyText: msgObj.replyText || "",
-            createdAtLabel: msgObj.createdAt
+            createdAtLabel: msgObj.createdAt,
+            timestamp: Number(msgObj.timestamp) || Date.now()
           });
 
           await SupabaseClient.upsert("direct_messages", [{
@@ -2719,9 +2765,11 @@
                 parsedPayload = JSON.parse(row.message_text || "");
               } catch (e) {}
 
+              const rowTs = row.created_at ? new Date(row.created_at).getTime() : 0;
               const msgObj = (parsedPayload && typeof parsedPayload === "object" && parsedPayload.text)
                 ? {
                     id: parsedPayload.msgId || row.id,
+                    dbId: row.id || "",
                     weekNumber: Number.isInteger(parsedPayload.weekNumber) ? parsedPayload.weekNumber : currentWeek,
                     senderType: parsedPayload.senderType || "subscriber",
                     senderName: parsedPayload.senderName || row.sender_name || "مشترك",
@@ -2729,11 +2777,13 @@
                     senderPhone: this.normalizePhone(row.recipient_phone),
                     text: parsedPayload.text,
                     replyText: parsedPayload.replyText || "",
-                    createdAt: parsedPayload.createdAtLabel || new Date(row.created_at || Date.now()).toLocaleString("ar-IQ")
+                    createdAt: parsedPayload.createdAtLabel || new Date(row.created_at || Date.now()).toLocaleString("ar-IQ"),
+                    timestamp: Number(parsedPayload.timestamp) || rowTs || Date.now()
                   }
                 : row.message_text
                   ? {
                       id: row.id,
+                      dbId: row.id || "",
                       weekNumber: currentWeek,
                       senderType: row.sender_name === "الإدارة" || row.sender_name === ADMIN_DISPLAY_NAME ? "admin" : "subscriber",
                       senderName: row.sender_name || "مشترك",
@@ -2741,18 +2791,20 @@
                       senderPhone: this.normalizePhone(row.recipient_phone),
                       text: row.message_text,
                       replyText: "",
-                      createdAt: new Date(row.created_at || Date.now()).toLocaleString("ar-IQ")
+                      createdAt: new Date(row.created_at || Date.now()).toLocaleString("ar-IQ"),
+                      timestamp: rowTs || Date.now()
                     }
                   : null;
 
               if (msgObj) {
-                const dedupKey = `${msgObj.senderPhone}|${msgObj.text}|${msgObj.createdAt}`;
+                const dedupKey = `${msgObj.senderPhone}|${msgObj.senderType}|${msgObj.text}|${msgObj.createdAt}`;
                 if (!seenMsgKeys.has(dedupKey)) {
                   seenMsgKeys.add(dedupKey);
                   parsedMessages.push(msgObj);
                 }
               }
             });
+            parsedMessages.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
           }
 
           const merged = normalizeLoadedState({
@@ -2885,7 +2937,8 @@
           senderPhone: this.normalizePhone(payload.senderPhone),
           text: payload.text,
           replyText: "",
-          createdAt: new Date().toLocaleString("ar-IQ")
+          createdAt: new Date().toLocaleString("ar-IQ"),
+          timestamp: Date.now()
         };
         state.messages.unshift(msgObj);
         this.saveState(state);
@@ -2896,9 +2949,23 @@
       replyToMessage(state, messageId, replyText) {
         const item = state.messages.find((m) => String(m.id) === String(messageId));
         if (!item) return false;
-        item.replyText = String(replyText || "").trim();
+        const cleanReply = String(replyText || "").trim();
+        item.replyText = cleanReply;
+        const adminReplyObj = {
+          id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          weekNumber: Number(state.currentWeek),
+          senderType: "admin",
+          senderName: ADMIN_DISPLAY_NAME,
+          targetName: item.senderName || "مشترك",
+          senderPhone: this.normalizePhone(item.senderPhone),
+          text: cleanReply,
+          replyText: "",
+          createdAt: new Date().toLocaleString("ar-IQ"),
+          timestamp: Date.now()
+        };
+        state.messages.unshift(adminReplyObj);
         this.saveState(state);
-        this.syncMessageToSupabase(item);
+        this.syncMessageToSupabase(adminReplyObj);
         return true;
       },
 
@@ -3214,6 +3281,9 @@
     let expandedMessageId = null;
     let isEditingWhatsappBox = false;
     let isEditingPhoneInput = false;
+    let isEditingMessageReply = false;
+    const NOTIF_SOFT_SNOOZE_KEY = "quran_khatmat_notif_snooze_until_v1";
+    const NOTIF_SNOOZE_MS = 24 * 60 * 60 * 1000;
     let isSyncLocked = false;
     let qiblaTargetBearing = calcQiblaAngleFrom(AMARA_LAT, AMARA_LNG);
     let qiblaDeviceHeading = 0;
@@ -3406,6 +3476,35 @@
       if (admLbl) admLbl.textContent = labelText;
     }
 
+    function shouldShowNotifSoftBanner() {
+      if (!("Notification" in window)) return false;
+      if (Notification.permission !== "default") return false;
+      const snoozeUntil = Number(localStorage.getItem(NOTIF_SOFT_SNOOZE_KEY) || "0");
+      if (snoozeUntil && Date.now() < snoozeUntil) return false;
+      return true;
+    }
+
+    function updateNotifSoftBanners() {
+      const show = shouldShowNotifSoftBanner();
+      const subBanner = document.getElementById("subNotifSoftBanner");
+      const admBanner = document.getElementById("adminNotifSoftBanner");
+      if (subBanner) subBanner.classList.toggle("hidden", !(show && sessionRole === "subscriber"));
+      if (admBanner) admBanner.classList.toggle("hidden", !(show && sessionRole === "admin"));
+    }
+
+    async function activateNotifFromSoftBanner() {
+      await requestAppNotificationPermission();
+      if ("Notification" in window && Notification.permission === "granted") {
+        localStorage.removeItem(NOTIF_SOFT_SNOOZE_KEY);
+      }
+      updateNotifSoftBanners();
+    }
+
+    function snoozeNotifSoftBanner() {
+      localStorage.setItem(NOTIF_SOFT_SNOOZE_KEY, String(Date.now() + NOTIF_SNOOZE_MS));
+      updateNotifSoftBanners();
+    }
+
     function setNotificationFeedbackHtml(htmlStr) {
       const targets = [
         document.getElementById("subNotifFeedback"),
@@ -3426,6 +3525,7 @@
       try {
         const perm = await Notification.requestPermission();
         updateNotifStatusLabels();
+        updateNotifSoftBanners();
         if (perm === "granted") {
           subscribeDeviceToWebPush(true).catch(() => null);
           sendBrowserNotification(
@@ -3919,6 +4019,8 @@
       KhatmaDataLayer.saveState(appState);
       if (box) box.classList.add("hidden");
       renderHeaderDateAndRole();
+      updateNotifStatusLabels();
+      updateNotifSoftBanners();
       renderAmaraPrayersAndRamadanImsak();
       renderAdminHijriSummary();
       if (fb) fb.innerHTML = `<div class="alert alert-info">تمت العودة لليوم الهجري التلقائي.</div>`;
@@ -4493,7 +4595,9 @@
       if (!isEditingPhoneInput) {
         renderAdminMembersList();
       }
-      renderAdminMessagesList();
+      if (!isEditingMessageReply && !hasActiveMessageReplyInput()) {
+        renderAdminMessagesList();
+      }
     }
 
     function selectStatusBoard(boardType) {
@@ -4604,34 +4708,6 @@
       renderSubscriberSection();
     }
 
-    function sendDirectMessageToMember(memberId) {
-      const inputEl = document.getElementById(`direct_msg_input_${memberId}`);
-      const feedbackEl = document.getElementById("memberEditFeedback");
-      if (!inputEl || !feedbackEl) return;
-
-      const text = String(inputEl.value || "").trim();
-      if (!text) {
-        feedbackEl.innerHTML = `<div class="alert alert-error">اكتب الرسالة أولاً.</div>`;
-        return;
-      }
-
-      const member = appState.members.find((m) => m.id === memberId);
-      if (!member) return;
-
-      KhatmaDataLayer.addMessage(appState, {
-        senderType: "admin",
-        senderName: ADMIN_DISPLAY_NAME,
-        targetName: member.name,
-        senderPhone: member.phone,
-        text
-      });
-
-      inputEl.value = "";
-      feedbackEl.innerHTML = `<div class="alert alert-info">تم الإرسال.</div>`;
-      renderAdminMessagesList();
-      renderSubscriberChatThread();
-    }
-
     function renderAdminMembersList() {
       const container = document.getElementById("adminMembersList");
       const query = String(document.getElementById("searchMemberInput").value || "").trim().toLowerCase();
@@ -4688,20 +4764,7 @@
                   حفظ الرقم
                 </button>
               </div>
-              <div class="phone-edit-bar">
-                <input
-                  id="direct_msg_input_${m.id}"
-                  type="text"
-                  class="phone-edit-input"
-                  style="flex: 1; min-width: 175px;"
-                  placeholder="رسالة..."
-                  onfocus="isEditingPhoneInput = true;"
-                  onblur="isEditingPhoneInput = false;"
-                />
-                <button type="button" class="btn btn-gold btn-sm" onclick="sendDirectMessageToMember('${m.id}')">
-                  إرسال
-                </button>
-              </div>
+
             </div>
           `;
         })
@@ -4842,6 +4905,7 @@
       const targetMsg = (appState.messages || []).find((m) => String(m.id) === String(messageId));
       const ok = KhatmaDataLayer.replyToMessage(appState, messageId, val);
       if (ok) {
+        isEditingMessageReply = false;
         if (targetMsg && targetMsg.senderPhone) {
           notifySubscriberOfAdminReply(targetMsg.senderPhone, targetMsg.senderName, val);
         }
@@ -4850,6 +4914,18 @@
         renderAdminMessagesList();
         renderSubscriberChatThread();
       }
+    }
+
+    function hasActiveMessageReplyInput() {
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.id && (activeEl.id.startsWith("admin_reply_") || activeEl.id === "replyAllTextInput")) {
+        return true;
+      }
+      const inputs = document.querySelectorAll('input[id^="admin_reply_"], #replyAllTextInput');
+      for (const inp of inputs) {
+        if (String(inp.value || "").trim().length > 0) return true;
+      }
+      return false;
     }
 
     function renderAdminMessagesList() {
@@ -4880,6 +4956,9 @@
                    style="flex: 1; min-width: 165px;"
                    placeholder="اكتب الرد هنا..."
                    value=""
+                   onfocus="isEditingMessageReply = true;"
+                   oninput="isEditingMessageReply = true;"
+                   onblur="setTimeout(() => { isEditingMessageReply = hasActiveMessageReplyInput(); }, 180);"
                    onkeydown="if(event.key==='Enter'){saveAdminReply('${m.id}');}"
                  />
                  <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminReply('${m.id}')">
