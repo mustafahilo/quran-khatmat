@@ -1334,12 +1334,14 @@
 
     <main id="subscriberView" class="hidden">
       <div id="subscriberWelcomeBanner" class="subscriber-welcome-line welcome-anim">
-        <div class="welcome-greeting-text">مرحباً بكم: <span id="subName"></span></div>
-        <div class="welcome-subrow">
-          <span id="subNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
-          <button id="subNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
-            تفعيل الإشعارات
-          </button>
+        <div class="welcome-inline-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div class="welcome-greeting-text">مرحباً بكم: <span id="subName"></span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="subNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
+            <button id="subNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
+              تفعيل الإشعارات
+            </button>
+          </div>
         </div>
         <div id="subNotifFeedback"></div>
       </div>
@@ -1429,12 +1431,14 @@
 
     <section id="adminView" class="hidden">
       <div id="adminWelcomeBanner" class="subscriber-welcome-line welcome-anim">
-        <div class="welcome-greeting-text">مرحباً بكم: <span>أبو تقى</span></div>
-        <div class="welcome-subrow">
-          <span id="adminNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
-          <button id="adminNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
-            تفعيل الإشعارات
-          </button>
+        <div class="welcome-inline-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div class="welcome-greeting-text">مرحباً بكم: <span>أبو تقى</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="adminNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
+            <button id="adminNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
+              تفعيل الإشعارات
+            </button>
+          </div>
         </div>
         <div id="adminNotifFeedback"></div>
       </div>
@@ -3459,12 +3463,17 @@
       }
     }
 
+    const NOTIF_ENABLED_FLAG_KEY = "quran_khatmat_notif_enabled_v1";
+
     function updateNotifStatusLabels() {
       const supported = "Notification" in window;
       const perm = supported ? Notification.permission : "denied";
+      const wasEnabled = localStorage.getItem(NOTIF_ENABLED_FLAG_KEY) === "1";
+      const isGranted = perm === "granted" || (supported && perm === "default" && wasEnabled);
+
       const labelText = !supported
         ? "الإشعارات غير مدعومة في هذا المتصفح"
-        : perm === "granted"
+        : isGranted
           ? "الإشعارات مفعّلة"
           : perm === "denied"
             ? "الإشعارات محظورة من المتصفح"
@@ -3475,7 +3484,6 @@
       if (subLbl) subLbl.textContent = labelText;
       if (admLbl) admLbl.textContent = labelText;
 
-      const isGranted = perm === "granted";
       const subBtn = document.getElementById("subNotifEnableBtn");
       const admBtn = document.getElementById("adminNotifEnableBtn");
       if (subBtn) subBtn.classList.toggle("hidden", isGranted);
@@ -3533,6 +3541,8 @@
         updateNotifStatusLabels();
         updateNotifSoftBanners();
         if (perm === "granted") {
+          localStorage.setItem(NOTIF_ENABLED_FLAG_KEY, "1");
+          updateNotifStatusLabels();
           subscribeDeviceToWebPush(true).catch(() => null);
           sendBrowserNotification(
             "الختمات القرآنية المباركة",
@@ -3541,6 +3551,7 @@
             { kind: "welcome" }
           );
           setNotificationFeedbackHtml(`<div class="alert alert-info">تم تفعيل إشعارات التطبيق بنجاح.</div>`);
+          setTimeout(() => setNotificationFeedbackHtml(""), 4000);
         } else {
           setNotificationFeedbackHtml(`<div class="alert alert-error">لم يتم السماح بالإشعارات من المتصفح. فعّلها من إعدادات الموقع في المتصفح.</div>`);
         }
@@ -5203,6 +5214,8 @@
       renderAmaraPrayersAndRamadanImsak();
       renderSubscriberSection();
       renderAdminSection(forceEditorSync);
+      updateNotifStatusLabels();
+      updateNotifSoftBanners();
     }
 
     async function refreshSyncNow() {
