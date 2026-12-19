@@ -1487,6 +1487,24 @@
         </div>
         <div id="quickHijriFeedback"></div>
 
+        <!-- معايرة مواقيت الصلاة بالدقائق (بنفس أسلوب التقويم الهجري) -->
+        <div class="hijri-simple-bar" style="margin-top: 6px;">
+          <span>معايرة الأذان (دقائق): <strong id="adminPrayerOffsetsSummary">الصبح 0 | الظهر 0 | المغرب 0</strong></span>
+          <button type="button" class="btn btn-gold btn-xs" onclick="togglePrayerOffsetsEditor()">عدل</button>
+        </div>
+
+        <div id="prayerOffsetsEditorBox" class="hijri-quick-editor hidden">
+          <label style="font-size:12px;">الصبح</label>
+          <input id="offsetFajrInput" type="number" min="-30" max="30" style="width:62px;" />
+          <label style="font-size:12px;">الظهر</label>
+          <input id="offsetDhuhrInput" type="number" min="-30" max="30" style="width:62px;" />
+          <label style="font-size:12px;">المغرب</label>
+          <input id="offsetMaghribInput" type="number" min="-30" max="30" style="width:62px;" />
+          <button type="button" class="btn btn-primary btn-xs" onclick="applyPrayerOffsetsEdit()">حفظ</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="resetPrayerOffsets()">تصفير</button>
+        </div>
+        <div id="prayerOffsetsFeedback"></div>
+
         <textarea
           id="whatsappMessageBox"
           class="editable-list"
@@ -1972,8 +1990,13 @@
       const haFajr = hourAngle(108.199);
       const haMaghrib = hourAngle(93.991);
 
-      const fajrMin = dhuhrMin - haFajr * 4;
-      const maghribMin = dhuhrMin + haMaghrib * 4;
+      const offsets = (typeof appState !== "undefined" && appState && appState.prayerOffsets)
+        ? appState.prayerOffsets
+        : { fajr: 0, dhuhr: 0, maghrib: 0 };
+
+      const fajrMin = dhuhrMin - haFajr * 4 + (Number(offsets.fajr) || 0);
+      const dhuhrMinAdj = dhuhrMin + (Number(offsets.dhuhr) || 0);
+      const maghribMin = dhuhrMin + haMaghrib * 4 + (Number(offsets.maghrib) || 0);
 
       const to24 = (minsFloat) => {
         const m = ((Math.round(minsFloat) % 1440) + 1440) % 1440;
@@ -1982,10 +2005,10 @@
 
       return {
         fajr24: to24(fajrMin),
-        dhuhr24: to24(dhuhrMin),
+        dhuhr24: to24(dhuhrMinAdj),
         maghrib24: to24(maghribMin),
         fajr: formatMinutesTo12HourAr(fajrMin),
-        dhuhr: formatMinutesTo12HourAr(dhuhrMin),
+        dhuhr: formatMinutesTo12HourAr(dhuhrMinAdj),
         maghrib: formatMinutesTo12HourAr(maghribMin)
       };
     }
@@ -2128,6 +2151,11 @@
           }
         },
         proxyLinks: {},
+        prayerOffsets: {
+          fajr: 0,
+          dhuhr: 0,
+          maghrib: 0
+        },
         templateConfig: {
           preambleLines: [...DEFAULT_PREAMBLE_LINES],
           postambleLines: [...DEFAULT_POSTAMBLE_LINES]
@@ -2237,6 +2265,13 @@
       const proxyLinks = parsed.proxyLinks && typeof parsed.proxyLinks === "object"
         ? { ...parsed.proxyLinks }
         : {};
+      const prayerOffsets = parsed.prayerOffsets && typeof parsed.prayerOffsets === "object"
+        ? {
+            fajr: Number(parsed.prayerOffsets.fajr) || 0,
+            dhuhr: Number(parsed.prayerOffsets.dhuhr) || 0,
+            maghrib: Number(parsed.prayerOffsets.maghrib) || 0
+          }
+        : { fajr: 0, dhuhr: 0, maghrib: 0 };
       return {
         currentWeek,
         updatedAt,
@@ -2244,6 +2279,7 @@
         members,
         customPhones,
         proxyLinks,
+        prayerOffsets,
         progressByWeek,
         pendingProgressIds,
         messages,
@@ -2345,6 +2381,7 @@
           updatedAt: state.updatedAt || Date.now(),
           customPhones: state.customPhones || {},
           proxyLinks: state.proxyLinks || {},
+          prayerOffsets: state.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 },
           progressByWeek: state.progressByWeek || {},
           hijriCalendar: state.hijriCalendar,
           imsakiyaTable: state.imsakiyaTable,
@@ -2636,6 +2673,7 @@
           let currentWeek = currentLocal.currentWeek;
           let cloudUpdatedAt = currentLocal.updatedAt || 0;
           let cloudHijri = currentLocal.hijriCalendar;
+          let cloudPrayerOffsets = currentLocal.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 };
           let cloudImsakiya = currentLocal.imsakiyaTable;
           let cloudSound = currentLocal.soundSettings;
           let templateConfig = currentLocal.templateConfig || {
@@ -2648,6 +2686,7 @@
           let cloudMembers = null;
           let cloudMembersUpdatedAt = 0;
           let cloudProgress = {};
+          let cloudProxyLinks = { ...(currentLocal.proxyLinks || {}) };
 
           dbKhatmat.forEach((row) => {
             if (!row || !row.week_label) return;
@@ -2659,6 +2698,13 @@
                 cloudUpdatedAt = rowTs;
                 if (Number.isInteger(meta.currentWeek)) currentWeek = meta.currentWeek;
                 if (meta.hijriCalendar) cloudHijri = meta.hijriCalendar;
+                if (meta.prayerOffsets && typeof meta.prayerOffsets === "object") {
+                  cloudPrayerOffsets = {
+                    fajr: Number(meta.prayerOffsets.fajr) || 0,
+                    dhuhr: Number(meta.prayerOffsets.dhuhr) || 0,
+                    maghrib: Number(meta.prayerOffsets.maghrib) || 0
+                  };
+                }
                 if (Array.isArray(meta.imsakiyaTable)) cloudImsakiya = meta.imsakiyaTable;
                 if (meta.soundSettings) cloudSound = meta.soundSettings;
               }
@@ -2676,6 +2722,13 @@
               if (Array.isArray(meta.members) && meta.members.length > 0 && rowTs >= cloudMembersUpdatedAt) {
                 cloudMembersUpdatedAt = rowTs;
                 cloudMembers = meta.members.map((m) => ({ ...m }));
+              }
+              if (meta.proxyLinks && typeof meta.proxyLinks === "object") {
+                if (Date.now() < pendingLocalMutationUntil && currentLocal.proxyLinks) {
+                  cloudProxyLinks = { ...meta.proxyLinks, ...currentLocal.proxyLinks };
+                } else {
+                  cloudProxyLinks = { ...cloudProxyLinks, ...meta.proxyLinks };
+                }
               }
               if (meta.progressByWeek && typeof meta.progressByWeek === "object") {
                 cloudProgress = mergeProgressRecords(cloudProgress, meta.progressByWeek);
@@ -2817,16 +2870,28 @@
             parsedMessages.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
           }
 
+          const effectivePrayerOffsets = (Date.now() < pendingLocalMutationUntil && currentLocal.prayerOffsets)
+            ? currentLocal.prayerOffsets
+            : cloudPrayerOffsets;
+          const effectiveProxyLinks = (Date.now() < pendingLocalMutationUntil && currentLocal.proxyLinks)
+            ? { ...cloudProxyLinks, ...currentLocal.proxyLinks }
+            : cloudProxyLinks;
+          const effectiveUpdatedAt = (Date.now() < pendingLocalMutationUntil)
+            ? Math.max(cloudUpdatedAt, Number(currentLocal.updatedAt) || 0)
+            : cloudUpdatedAt;
+
           const merged = normalizeLoadedState({
             currentWeek,
-            updatedAt: cloudUpdatedAt,
+            updatedAt: effectiveUpdatedAt,
             khatmas,
             members,
             customPhones: mergedCustomPhones,
+            proxyLinks: effectiveProxyLinks,
             progressByWeek: mergedProgress,
             pendingProgressIds: currentLocal.pendingProgressIds || {},
             messages: parsedMessages.length > 0 ? parsedMessages : currentLocal.messages,
             hijriCalendar: cloudHijri,
+            prayerOffsets: effectivePrayerOffsets,
             imsakiyaTable: cloudImsakiya,
             soundSettings: cloudSound,
             templateConfig
@@ -2855,7 +2920,30 @@
       findMembersByPhone(state, phoneInput) {
         const clean = this.normalizePhone(phoneInput);
         if (!clean) return [];
-        const matches = state.members.filter((m) => this.normalizePhone(m.phone) === clean);
+        const proxyLinks = (state && state.proxyLinks) || {};
+        const delegateNames = new Set();
+        const delegatedMemberIds = new Set();
+
+        Object.entries(proxyLinks).forEach(([k, v]) => {
+          if (v && typeof v === "object" && v.deceased !== false) {
+            const dPhone = this.normalizePhone(v.delegatePhone);
+            if (dPhone && dPhone === clean) {
+              if (k.startsWith("name:")) {
+                delegateNames.add(k.slice(5));
+              } else {
+                delegatedMemberIds.add(k);
+              }
+            }
+          }
+        });
+
+        const matches = state.members.filter((m) => {
+          if (this.normalizePhone(m.phone) === clean) return true;
+          if (delegatedMemberIds.has(m.id)) return true;
+          if (delegateNames.has(normalizeNameKey(m.name))) return true;
+          return false;
+        });
+
         return matches.sort(
           (a, b) => Number(a.khatmaId) - Number(b.khatmaId) || Number(a.slotNumber) - Number(b.slotNumber)
         );
@@ -2866,7 +2954,7 @@
         const cleanInput = this.normalizePhone(phoneInput);
         const proxyLinks = (appState && appState.proxyLinks) || {};
         // Prefer a member who is NOT marked as a deceased/proxy target in proxyLinks
-        const nonProxyMatches = matches.filter((m) => !proxyLinks[m.id] && !proxyLinks[`name:${normalizeNameKey(m.name)}`]);
+        const nonProxyMatches = matches.filter((m) => !isMemberMarkedDeceasedProxy(proxyLinks, m));
         const pool = nonProxyMatches.length > 0 ? nonProxyMatches : matches;
         const byNamePhone = pool.find((m) => {
           const savedNamePhone = this.normalizePhone(
@@ -3296,6 +3384,60 @@
     let isEditingWhatsappBox = false;
     let isEditingPhoneInput = false;
     let isEditingMessageReply = false;
+    let isEditingPrayerOffsets = false;
+    let activeProxyEditorMemberId = null;
+    const proxyDraftByMemberId = {};
+    let pendingLocalMutationUntil = 0;
+
+    function markLocalMutationLock(durationMs = 20000) {
+      pendingLocalMutationUntil = Math.max(pendingLocalMutationUntil, Date.now() + durationMs);
+    }
+
+    function hasActiveProxyEditorOpen() {
+      if (activeProxyEditorMemberId) return true;
+      const openEditors = document.querySelectorAll('[id^="proxy_editor_"]:not(.hidden)');
+      return openEditors.length > 0;
+    }
+
+    function hasAnyAdminEditInProgress() {
+      if (isEditingWhatsappBox || isEditingPhoneInput || isEditingMessageReply || isEditingPrayerOffsets) return true;
+      if (hasActiveProxyEditorOpen() || hasActiveMessageReplyInput()) return true;
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.closest && activeEl.closest("#adminView")) {
+        const tag = (activeEl.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+      }
+      return false;
+    }
+
+    function normalizeArabicSearchText(str) {
+      return String(str || "")
+        .replace(/[إأآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ؤ/g, "و")
+        .replace(/ئ/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    }
+
+    function getUniqueMemberNamesWithPhone() {
+      const map = new Map();
+      (appState.members || []).forEach((m) => {
+        const name = String(m.name || "").trim();
+        if (!name || name === "شاغر") return;
+        const key = normalizeNameKey(name);
+        const phone = KhatmaDataLayer.normalizePhone(m.phone);
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, { name, phone: isAutoGeneratedDefaultPhone(phone) ? "" : phone });
+        } else if (!existing.phone && phone && !isAutoGeneratedDefaultPhone(phone)) {
+          existing.phone = phone;
+        }
+      });
+      return Array.from(map.values());
+    }
     const NOTIF_SOFT_SNOOZE_KEY = "quran_khatmat_notif_snooze_until_v1";
     const NOTIF_SNOOZE_MS = 24 * 60 * 60 * 1000;
     let isSyncLocked = false;
@@ -4035,6 +4177,7 @@
       updateNotifStatusLabels();
       renderAmaraPrayersAndRamadanImsak();
       renderAdminHijriSummary();
+      renderAdminPrayerOffsetsSummary();
       if (fb) fb.innerHTML = `<div class="alert alert-info">تم تحديث اليوم الهجري حسب الرؤية.</div>`;
       await KhatmaDataLayer.pushFullStateToSupabase(appState);
     }
@@ -4054,12 +4197,277 @@
       await KhatmaDataLayer.pushFullStateToSupabase(appState);
     }
 
+    function getProxyEntry(proxyLinks, memberOrId, memberName) {
+      if (!proxyLinks || typeof proxyLinks !== "object") return null;
+      const byId = memberOrId ? proxyLinks[memberOrId] : null;
+      const nameKey = memberName ? `name:${normalizeNameKey(memberName)}` : "";
+      const byName = nameKey ? proxyLinks[nameKey] : null;
+      const raw = byId || byName;
+      if (!raw) return null;
+      if (typeof raw === "object") {
+        return {
+          deceased: raw.deceased !== false,
+          delegateName: String(raw.delegateName || "").trim(),
+          delegatePhone: KhatmaDataLayer.normalizePhone(raw.delegatePhone || "")
+        };
+      }
+      return { deceased: true, delegateName: "", delegatePhone: "" };
+    }
+
+    function isMemberMarkedDeceasedProxy(proxyLinks, member) {
+      if (!member) return false;
+      const entry = getProxyEntry(proxyLinks, member.id, member.name);
+      return Boolean(entry && entry.deceased);
+    }
+
+    function resolveDelegateDisplayName(state, phoneInput, fallbackName = "") {
+      const cleanPhone = KhatmaDataLayer.normalizePhone(phoneInput);
+      const proxyLinks = (state && state.proxyLinks) || {};
+      if (cleanPhone) {
+        const matches = KhatmaDataLayer.findMembersByPhone(state, cleanPhone);
+        if (matches.length > 0) {
+          return KhatmaDataLayer.resolveSubscriberDisplayName(matches, cleanPhone);
+        }
+        for (const [, val] of Object.entries(proxyLinks)) {
+          if (val && typeof val === "object" && KhatmaDataLayer.normalizePhone(val.delegatePhone) === cleanPhone && val.delegateName) {
+            return String(val.delegateName).trim();
+          }
+        }
+      }
+      return fallbackName || "مشترك";
+    }
+
     function renderAdminHijriSummary() {
       const el = document.getElementById("adminHijriSummaryText");
       if (!el) return;
       const h = appState.hijriCalendar || detectAutoHijriDate(new Date());
       const mName = HIJRI_MONTHS[Number(h.month)] || "";
       el.textContent = `${h.day} ${mName}`;
+    }
+
+    function togglePrayerOffsetsEditor() {
+      const box = document.getElementById("prayerOffsetsEditorBox");
+      if (!box) return;
+      const willOpen = box.classList.contains("hidden");
+      if (willOpen) {
+        const off = appState.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 };
+        const fIn = document.getElementById("offsetFajrInput");
+        const dIn = document.getElementById("offsetDhuhrInput");
+        const mIn = document.getElementById("offsetMaghribInput");
+        if (fIn) fIn.value = Number(off.fajr) || 0;
+        if (dIn) dIn.value = Number(off.dhuhr) || 0;
+        if (mIn) mIn.value = Number(off.maghrib) || 0;
+        box.classList.remove("hidden");
+        isEditingPrayerOffsets = true;
+        markLocalMutationLock(30000);
+      } else {
+        box.classList.add("hidden");
+        isEditingPrayerOffsets = false;
+      }
+    }
+
+    function renderAdminPrayerOffsetsSummary() {
+      const el = document.getElementById("adminPrayerOffsetsSummary");
+      if (!el) return;
+      const off = appState.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 };
+      el.textContent = `الصبح ${Number(off.fajr) || 0} | الظهر ${Number(off.dhuhr) || 0} | المغرب ${Number(off.maghrib) || 0}`;
+    }
+
+    async function applyPrayerOffsetsEdit() {
+      const fIn = document.getElementById("offsetFajrInput");
+      const dIn = document.getElementById("offsetDhuhrInput");
+      const mIn = document.getElementById("offsetMaghribInput");
+      const fb = document.getElementById("prayerOffsetsFeedback");
+      const box = document.getElementById("prayerOffsetsEditorBox");
+
+      const clamp = (v) => Math.max(-30, Math.min(30, parseInt(v, 10) || 0));
+      appState.prayerOffsets = {
+        fajr: clamp(fIn ? fIn.value : 0),
+        dhuhr: clamp(dIn ? dIn.value : 0),
+        maghrib: clamp(mIn ? mIn.value : 0)
+      };
+      appState.updatedAt = Date.now();
+      isEditingPrayerOffsets = false;
+      markLocalMutationLock(25000);
+      KhatmaDataLayer.saveState(appState);
+      if (box) box.classList.add("hidden");
+      renderAmaraPrayersAndRamadanImsak();
+      renderAdminPrayerOffsetsSummary();
+      if (fb) fb.innerHTML = `<div class="alert alert-info">جاري حفظ معايرة مواقيت الصلاة...</div>`;
+      const ok = await KhatmaDataLayer.pushFullStateToSupabase(appState);
+      if (fb) {
+        fb.innerHTML = ok
+          ? `<div class="alert alert-info">تم حفظ معايرة مواقيت الصلاة ومزامنتها.</div>`
+          : `<div class="alert alert-error">تم الحفظ محلياً، وسيُعاد المحاولة تلقائياً.</div>`;
+      }
+    }
+
+    async function resetPrayerOffsets() {
+      appState.prayerOffsets = { fajr: 0, dhuhr: 0, maghrib: 0 };
+      appState.updatedAt = Date.now();
+      isEditingPrayerOffsets = false;
+      markLocalMutationLock(25000);
+      KhatmaDataLayer.saveState(appState);
+      const box = document.getElementById("prayerOffsetsEditorBox");
+      const fb = document.getElementById("prayerOffsetsFeedback");
+      if (box) box.classList.add("hidden");
+      renderAmaraPrayersAndRamadanImsak();
+      renderAdminPrayerOffsetsSummary();
+      if (fb) fb.innerHTML = `<div class="alert alert-info">جاري تصفير معايرة مواقيت الصلاة...</div>`;
+      const ok = await KhatmaDataLayer.pushFullStateToSupabase(appState);
+      if (fb) {
+        fb.innerHTML = ok
+          ? `<div class="alert alert-info">تم تصفير معايرة مواقيت الصلاة ومزامنتها.</div>`
+          : `<div class="alert alert-error">تم التصفير محلياً، وسيُعاد المحاولة تلقائياً.</div>`;
+      }
+    }
+
+    async function setMemberProxyLink(memberId, isDeceasedProxy, delegateInfo = null) {
+      const target = (appState.members || []).find((m) => m.id === memberId);
+      if (!target) return;
+      if (!appState.proxyLinks || typeof appState.proxyLinks !== "object") {
+        appState.proxyLinks = {};
+      }
+      const keyByName = `name:${normalizeNameKey(target.name)}`;
+      if (isDeceasedProxy) {
+        const dName = delegateInfo && delegateInfo.delegateName ? String(delegateInfo.delegateName).trim() : "";
+        const dPhone = delegateInfo && delegateInfo.delegatePhone ? KhatmaDataLayer.normalizePhone(delegateInfo.delegatePhone) : "";
+        const payload = { deceased: true, delegateName: dName, delegatePhone: dPhone };
+        appState.proxyLinks[target.id] = payload;
+        appState.proxyLinks[keyByName] = payload;
+      } else {
+        delete appState.proxyLinks[target.id];
+        delete appState.proxyLinks[keyByName];
+      }
+      appState.updatedAt = Date.now();
+      KhatmaDataLayer.saveState(appState);
+      renderAdminMembersList();
+      renderSubscriberSection();
+      await KhatmaDataLayer.pushFullStateToSupabase(appState);
+    }
+
+    function openProxyDelegateEditor(memberId) {
+      const row = document.getElementById(`proxy_editor_${memberId}`);
+      if (!row) return;
+      const willOpen = row.classList.contains("hidden");
+      if (willOpen) {
+        activeProxyEditorMemberId = memberId;
+        const target = (appState.members || []).find((m) => m.id === memberId);
+        const existing = target ? getProxyEntry(appState.proxyLinks, target.id, target.name) : null;
+        if (!proxyDraftByMemberId[memberId]) {
+          proxyDraftByMemberId[memberId] = {
+            delegateName: (existing && existing.delegateName) || "",
+            delegatePhone: (existing && existing.delegatePhone) || ""
+          };
+        }
+        row.classList.remove("hidden");
+        markLocalMutationLock(30000);
+        const inp = document.getElementById(`proxy_delegate_search_${memberId}`);
+        if (inp) {
+          inp.value = proxyDraftByMemberId[memberId].delegateName || "";
+          inp.focus();
+          renderProxyDelegateSuggestions(memberId, inp.value);
+        }
+      } else {
+        row.classList.add("hidden");
+        if (activeProxyEditorMemberId === memberId) activeProxyEditorMemberId = null;
+      }
+    }
+
+    function renderProxyDelegateSuggestions(memberId, queryText) {
+      const box = document.getElementById(`proxy_suggestions_${memberId}`);
+      if (!box) return;
+      const target = (appState.members || []).find((m) => m.id === memberId);
+      const targetKey = target ? normalizeNameKey(target.name) : "";
+      const q = normalizeArabicSearchText(queryText);
+
+      if (!proxyDraftByMemberId[memberId]) {
+        proxyDraftByMemberId[memberId] = { delegateName: "", delegatePhone: "" };
+      }
+      proxyDraftByMemberId[memberId].delegateName = String(queryText || "");
+      markLocalMutationLock(25000);
+
+      if (!q || q.length < 1) {
+        box.innerHTML = "";
+        box.classList.add("hidden");
+        return;
+      }
+
+      const candidates = getUniqueMemberNamesWithPhone()
+        .filter((item) => normalizeNameKey(item.name) !== targetKey)
+        .filter((item) => normalizeArabicSearchText(item.name).includes(q))
+        .slice(0, 7);
+
+      if (candidates.length === 0) {
+        box.innerHTML = `<div style="padding:5px 8px;font-size:11.5px;color:var(--text-muted);">لا توجد أسماء مطابقة.</div>`;
+        box.classList.remove("hidden");
+        return;
+      }
+
+      box.innerHTML = candidates
+        .map((c) => {
+          const safeName = escapeHtml(c.name);
+          const safePhone = escapeHtml(c.phone || "بدون رقم محفوظ");
+          return `<button type="button" class="btn btn-outline btn-xs" style="width:100%;justify-content:space-between;margin-bottom:3px;text-align:right;" onclick="selectProxyDelegateCandidate('${memberId}', decodeURIComponent('${encodeURIComponent(c.name)}'), decodeURIComponent('${encodeURIComponent(c.phone || "")}'))"><span>${safeName}</span><span style="color:var(--text-muted);font-size:11px;">${safePhone}</span></button>`;
+        })
+        .join("");
+      box.classList.remove("hidden");
+    }
+
+    function selectProxyDelegateCandidate(memberId, chosenName, chosenPhone) {
+      proxyDraftByMemberId[memberId] = {
+        delegateName: String(chosenName || "").trim(),
+        delegatePhone: KhatmaDataLayer.normalizePhone(chosenPhone || "")
+      };
+      markLocalMutationLock(30000);
+      const inp = document.getElementById(`proxy_delegate_search_${memberId}`);
+      if (inp) inp.value = proxyDraftByMemberId[memberId].delegateName;
+      const hint = document.getElementById(`proxy_delegate_hint_${memberId}`);
+      if (hint) {
+        hint.textContent = proxyDraftByMemberId[memberId].delegatePhone
+          ? `الرقم المحفوظ: ${proxyDraftByMemberId[memberId].delegatePhone}`
+          : "تنبيه: لا يوجد رقم محفوظ لهذا الاسم في السجل.";
+      }
+      const box = document.getElementById(`proxy_suggestions_${memberId}`);
+      if (box) {
+        box.innerHTML = "";
+        box.classList.add("hidden");
+      }
+    }
+
+    async function saveProxyDelegateFromAdmin(memberId) {
+      const inp = document.getElementById(`proxy_delegate_search_${memberId}`);
+      const fb = document.getElementById("memberEditFeedback");
+      const draft = proxyDraftByMemberId[memberId] || { delegateName: "", delegatePhone: "" };
+      const chosenName = (inp ? String(inp.value || "").trim() : "") || draft.delegateName;
+
+      if (!chosenName) {
+        if (fb) fb.innerHTML = `<div class="alert alert-error">اكتب جزءاً من اسم النائب واختره من القائمة أولاً.</div>`;
+        return;
+      }
+
+      const allPeople = getUniqueMemberNamesWithPhone();
+      const matchedPerson = allPeople.find((p) => normalizeNameKey(p.name) === normalizeNameKey(chosenName))
+        || allPeople.find((p) => normalizeArabicSearchText(p.name).includes(normalizeArabicSearchText(chosenName)));
+
+      const resolvedName = matchedPerson ? matchedPerson.name : chosenName;
+      let resolvedPhone = matchedPerson ? KhatmaDataLayer.normalizePhone(matchedPerson.phone) : KhatmaDataLayer.normalizePhone(draft.delegatePhone);
+      if (!resolvedPhone) {
+        const foundMember = (appState.members || []).find((m) => normalizeNameKey(m.name) === normalizeNameKey(resolvedName));
+        if (foundMember) {
+          const p = KhatmaDataLayer.normalizePhone(foundMember.phone);
+          if (p && !isAutoGeneratedDefaultPhone(p)) resolvedPhone = p;
+        }
+      }
+
+      markLocalMutationLock(30000);
+      delete proxyDraftByMemberId[memberId];
+      activeProxyEditorMemberId = null;
+
+      await setMemberProxyLink(memberId, true, { delegateName: resolvedName, delegatePhone: resolvedPhone });
+      if (fb) {
+        fb.innerHTML = `<div class="alert alert-info">تم تعيين النائب (${escapeHtml(resolvedName)}) وحفظ الربط لكلا المفتاحين.</div>`;
+      }
     }
 
     function renderQiblaCompassView(headingDeg) {
@@ -4493,9 +4901,10 @@
         .map((m) => {
           const isAdminDirect = m.senderType === "admin";
           const mainClass = isAdminDirect ? "chat-msg-admin" : "chat-msg-sub";
+          const resolvedSender = resolveDelegateDisplayName(appState, m.senderPhone, m.senderName);
           const headerLabel = isAdminDirect
             ? `${ADMIN_DISPLAY_NAME} • ${escapeHtml(m.createdAt)}`
-            : `${escapeHtml(m.senderName)} • ${escapeHtml(m.createdAt)}`;
+            : `${escapeHtml(resolvedSender)} • ${escapeHtml(m.createdAt)}`;
 
           const replyHtml = !isAdminDirect && m.replyText
             ? `<div class="chat-msg chat-msg-admin" style="margin-top: 4px; margin-bottom: 0;">
@@ -4547,7 +4956,7 @@
         const juz = KhatmaDataLayer.calculateJuzForWeek(member.baseJuz, appState.currentWeek);
         const prog = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, member.id);
         const memberKey = normalizeNameKey(member.name);
-        const isExplicitProxy = Boolean(proxyLinks[member.id] || proxyLinks[`name:${memberKey}`]);
+        const isExplicitProxy = isMemberMarkedDeceasedProxy(proxyLinks, member);
         const isProxy = isExplicitProxy || (memberKey !== primaryNameKey);
         return { member, khatmaTitle, juz, prog, isProxy };
       });
@@ -4620,9 +5029,12 @@
       }
       updateWeeklyPushButtonLabel();
       renderAdminHijriSummary();
+      if (!isEditingPrayerOffsets) {
+        renderAdminPrayerOffsetsSummary();
+      }
       renderSoundControlsView();
       renderStatusBoardsAndReport();
-      if (!isEditingPhoneInput) {
+      if (!isEditingPhoneInput && !hasActiveProxyEditorOpen()) {
         renderAdminMembersList();
       }
       if (!isEditingMessageReply && !hasActiveMessageReplyInput()) {
@@ -4793,6 +5205,42 @@
                 <button type="button" class="btn btn-primary btn-sm" onclick="saveMemberPhoneFromAdmin('${m.id}')">
                   حفظ الرقم
                 </button>
+                ${(() => {
+                  const pEntry = getProxyEntry(appState.proxyLinks, m.id, m.name);
+                  const isDeceased = Boolean(pEntry && pEntry.deceased);
+                  const uniqueNames = [...new Set((appState.members || []).map((x) => String(x.name || "").trim()).filter((n) => n && n !== "شاغر" && normalizeNameKey(n) !== normalizeNameKey(m.name)))];
+                  const optionsHtml = uniqueNames.map((n) => `<option value="${escapeHtml(n)}" ${pEntry && normalizeNameKey(pEntry.delegateName) === normalizeNameKey(n) ? "selected" : ""}>${escapeHtml(n)}</option>`).join("");
+                  return `
+                    <button
+                      type="button"
+                      class="btn ${isDeceased ? 'btn-amber' : 'btn-outline'} btn-sm"
+                      onclick="openProxyDelegateEditor('${m.id}')"
+                    >
+                      ${isDeceased ? `النائب: ${escapeHtml(pEntry.delegateName || 'محدد')} (تعديل)` : 'تعيين كمتوفّى (نيابة)'}
+                    </button>
+                    ${isDeceased ? `<button type="button" class="btn btn-danger btn-sm" onclick="setMemberProxyLink('${m.id}', false)">إلغاء النيابة</button>` : ''}
+                  </div>
+                  <div id="proxy_editor_${m.id}" class="phone-edit-bar ${activeProxyEditorMemberId === m.id ? '' : 'hidden'}" style="flex-direction:column;align-items:stretch;gap:5px;">
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                      <input
+                        id="proxy_delegate_search_${m.id}"
+                        type="text"
+                        class="phone-edit-input"
+                        style="flex:1;min-width:180px;"
+                        placeholder="اكتب جزءاً من اسم النائب الحي..."
+                        autocomplete="off"
+                        value="${escapeHtml((proxyDraftByMemberId[m.id] && proxyDraftByMemberId[m.id].delegateName) || (pEntry && pEntry.delegateName) || '')}"
+                        onfocus="activeProxyEditorMemberId='${m.id}'; markLocalMutationLock(30000); renderProxyDelegateSuggestions('${m.id}', this.value);"
+                        oninput="activeProxyEditorMemberId='${m.id}'; markLocalMutationLock(30000); renderProxyDelegateSuggestions('${m.id}', this.value);"
+                      />
+                      <button type="button" class="btn btn-primary btn-sm" onclick="saveProxyDelegateFromAdmin('${m.id}')">حفظ النائب</button>
+                    </div>
+                    <div id="proxy_delegate_hint_${m.id}" style="font-size:11px;color:var(--text-muted);">
+                      ${(pEntry && pEntry.delegatePhone) ? `الرقم المحفوظ للنائب: ${escapeHtml(pEntry.delegatePhone)}` : 'يُجلب رقم النائب تلقائياً من سجله عند الحفظ.'}
+                    </div>
+                    <div id="proxy_suggestions_${m.id}" class="hidden" style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:4px;"></div>
+                  `;
+                })()}
               </div>
 
             </div>
@@ -4986,8 +5434,8 @@
         t.messages.push(m);
         const ts = Number(m.timestamp) || 0;
         if (ts >= t.latestTs) t.latestTs = ts;
-        if (m.senderType !== "admin" && (!t.displayName || t.displayName === "مشترك")) {
-          t.displayName = m.senderName || "مشترك";
+        if (m.senderType !== "admin") {
+          t.displayName = resolveDelegateDisplayName(appState, phoneKey, m.senderName || t.displayName || "مشترك");
         }
       });
 
@@ -5012,9 +5460,10 @@
             .map((m) => {
               const isAdmin = m.senderType === "admin";
               const bubbleClass = isAdmin ? "chat-msg-admin" : "chat-msg-sub";
+              const bubbleSender = resolveDelegateDisplayName(appState, m.senderPhone, m.senderName);
               const metaLabel = isAdmin
                 ? `${ADMIN_DISPLAY_NAME} • ${escapeHtml(m.createdAt)}`
-                : `${escapeHtml(m.senderName)} • ${escapeHtml(m.createdAt)}`;
+                : `${escapeHtml(bubbleSender)} • ${escapeHtml(m.createdAt)}`;
               return `
                 <div class="chat-msg ${bubbleClass}">
                   <div class="chat-meta">${metaLabel}</div>
@@ -5245,13 +5694,13 @@
 
     setInterval(() => {
       checkAmaraScheduledAlerts();
-      if (document.visibilityState === "visible" && !isSyncLocked) {
+      if (document.visibilityState === "visible" && !isSyncLocked && !hasAnyAdminEditInProgress() && Date.now() >= pendingLocalMutationUntil) {
         refreshSyncNow();
       }
     }, 15000);
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && !isSyncLocked) {
+      if (document.visibilityState === "visible" && !isSyncLocked && !hasAnyAdminEditInProgress() && Date.now() >= pendingLocalMutationUntil) {
         refreshSyncNow();
       }
     });
