@@ -2127,6 +2127,7 @@
             eid: ""
           }
         },
+        proxyLinks: {},
         templateConfig: {
           preambleLines: [...DEFAULT_PREAMBLE_LINES],
           postambleLines: [...DEFAULT_POSTAMBLE_LINES]
@@ -2233,12 +2234,16 @@
             postambleLines: [...DEFAULT_POSTAMBLE_LINES]
           };
 
+      const proxyLinks = parsed.proxyLinks && typeof parsed.proxyLinks === "object"
+        ? { ...parsed.proxyLinks }
+        : {};
       return {
         currentWeek,
         updatedAt,
         khatmas,
         members,
         customPhones,
+        proxyLinks,
         progressByWeek,
         pendingProgressIds,
         messages,
@@ -2339,6 +2344,7 @@
           currentWeek: state.currentWeek,
           updatedAt: state.updatedAt || Date.now(),
           customPhones: state.customPhones || {},
+          proxyLinks: state.proxyLinks || {},
           progressByWeek: state.progressByWeek || {},
           hijriCalendar: state.hijriCalendar,
           imsakiyaTable: state.imsakiyaTable,
@@ -2858,13 +2864,17 @@
       resolveSubscriberDisplayName(matches, phoneInput) {
         if (!Array.isArray(matches) || matches.length === 0) return "مشترك";
         const cleanInput = this.normalizePhone(phoneInput);
-        const byNamePhone = matches.find((m) => {
+        const proxyLinks = (appState && appState.proxyLinks) || {};
+        // Prefer a member who is NOT marked as a deceased/proxy target in proxyLinks
+        const nonProxyMatches = matches.filter((m) => !proxyLinks[m.id] && !proxyLinks[`name:${normalizeNameKey(m.name)}`]);
+        const pool = nonProxyMatches.length > 0 ? nonProxyMatches : matches;
+        const byNamePhone = pool.find((m) => {
           const savedNamePhone = this.normalizePhone(
             appState.customPhones && appState.customPhones[`name:${normalizeNameKey(m.name)}`]
           );
           return savedNamePhone === cleanInput;
         });
-        return byNamePhone ? byNamePhone.name : matches[0].name;
+        return byNamePhone ? byNamePhone.name : pool[0].name;
       },
 
       async updateMemberPhone(state, memberId, newPhoneInput) {
@@ -4526,6 +4536,7 @@
       }
 
       subView.classList.remove("hidden");
+      const proxyLinks = (appState && appState.proxyLinks) || {};
       const primaryName = KhatmaDataLayer.resolveSubscriberDisplayName(matches, activeSubscriberPhone);
       const primaryNameKey = normalizeNameKey(primaryName);
       document.getElementById("subName").textContent = primaryName;
@@ -4535,7 +4546,9 @@
         const khatmaTitle = khatma ? khatma.title : `الختمة ${member.khatmaId}`;
         const juz = KhatmaDataLayer.calculateJuzForWeek(member.baseJuz, appState.currentWeek);
         const prog = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, member.id);
-        const isProxy = normalizeNameKey(member.name) !== primaryNameKey;
+        const memberKey = normalizeNameKey(member.name);
+        const isExplicitProxy = Boolean(proxyLinks[member.id] || proxyLinks[`name:${memberKey}`]);
+        const isProxy = isExplicitProxy || (memberKey !== primaryNameKey);
         return { member, khatmaTitle, juz, prog, isProxy };
       });
 
@@ -5245,7 +5258,11 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          if (Notification.permission === "granted" && reg && reg.pushManager) {
+            subscribeDeviceToWebPush(false).catch(() => null);
+          }
+        }).catch(() => {});
       });
     }
   </script>
