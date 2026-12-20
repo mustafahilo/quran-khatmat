@@ -1,0 +1,26 @@
+name: Supabase Keep-Alive & Daily Cleanup
+
+on:
+  schedule:
+    # يعمل تلقائياً كل يوم الساعة 23:00 UTC (الساعة 2:00 صباحاً بتوقيت العراق)
+    - cron: "0 23 * * *"
+  workflow_dispatch: # يتيح لك تشغيله يدوياً للتجربة
+
+jobs:
+  keepalive-and-clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep Supabase Active (Ping)
+        run: |
+          curl -sf "${{ secrets.SUPABASE_URL }}/rest/v1/announcements?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" > /dev/null
+          echo "Supabase ping succeeded."
+
+      - name: Purge Expired Daily Announcements (Older than 7 days)
+        run: |
+          curl -sf -X POST "${{ secrets.SUPABASE_URL }}/rest/v1/rpc/purge_expired_daily_announcements" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{}' > /dev/null || echo "Cleanup RPC skipped or not defined."
