@@ -11,7 +11,10 @@ jobs:
     steps:
       - name: Keep Supabase Active (Ping)
         run: |
-          curl -sf "${{ secrets.SUPABASE_URL }}/rest/v1/" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" > /dev/null
-          echo "Supabase ping succeeded."
+          URL="${{ secrets.SUPABASE_URL }}"
+          KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${URL%/}/rest/v1/" \
+            -H "apikey: ${KEY}")
+          echo "HTTP status: $CODE"
+          test "$CODE" -ge 200 -a "$CODE" -lt 500
