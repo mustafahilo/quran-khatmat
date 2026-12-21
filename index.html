@@ -1929,11 +1929,31 @@
           day: parseInt(parts.find((p) => p.type === "day")?.value || "1", 10),
           month: parseInt(parts.find((p) => p.type === "month")?.value || "1", 10),
           year: parseInt(parts.find((p) => p.type === "year")?.value || "1448", 10),
-          manualSharia: false
+          manualSharia: false,
+          offsetDays: 0,
+          anchorISO: ""
         };
       } catch (e) {
-        return { day: 1, month: 6, year: 1448, manualSharia: false };
+        return { day: 1, month: 6, year: 1448, manualSharia: false, offsetDays: 0, anchorISO: "" };
       }
+    }
+
+    function getEffectiveHijriDate(baseDate = new Date()) {
+      const cfg = (typeof appState !== "undefined" && appState && appState.hijriCalendar)
+        ? appState.hijriCalendar
+        : detectAutoHijriDate(baseDate);
+
+      const offsetDays = cfg && cfg.manualSharia ? (Number(cfg.offsetDays) || 0) : 0;
+      const shiftedDate = new Date(baseDate.getTime());
+      shiftedDate.setDate(shiftedDate.getDate() + offsetDays);
+
+      const computed = detectAutoHijriDate(shiftedDate);
+      return {
+        ...computed,
+        manualSharia: Boolean(cfg && cfg.manualSharia),
+        offsetDays,
+        anchorISO: (cfg && cfg.anchorISO) || ""
+      };
     }
 
     function toRad(deg) { return (deg * Math.PI) / 180; }
@@ -3998,7 +4018,7 @@
     function renderAmaraPrayersAndRamadanImsak() {
       const now = new Date();
       const prayers = getAmaraPrayerTimes(now);
-      const h = appState.hijriCalendar || detectAutoHijriDate(now);
+      const h = getEffectiveHijriDate(now);
       const isRamadan = Number(h.month) === 9;
       const imsakIftar = getCurrentHijriImsakAndIftar(h);
 
@@ -4050,7 +4070,7 @@
 
       const prayers = getAmaraPrayerTimes(now);
 
-      const h = appState.hijriCalendar || {};
+      const h = getEffectiveHijriDate(now);
       const m = Number(h.month);
       const d = Number(h.day);
 
@@ -4149,7 +4169,7 @@
       const dInput = document.getElementById("quickHijriDayInput");
       const mSelect = document.getElementById("quickHijriMonthSelect");
       if (!box) return;
-      const h = appState.hijriCalendar || detectAutoHijriDate(new Date());
+      const h = getEffectiveHijriDate(new Date());
       if (dInput) dInput.value = h.day || 1;
       if (mSelect) mSelect.value = String(h.month || 1);
       box.classList.toggle("hidden");
@@ -4161,32 +4181,58 @@
       const fb = document.getElementById("quickHijriFeedback");
       const box = document.getElementById("hijriQuickEditorBox");
 
-      const day = Math.min(30, Math.max(1, parseInt(dInput ? dInput.value : "1", 10) || 1));
-      const month = Math.min(12, Math.max(1, parseInt(mSelect ? mSelect.value : "1", 10) || 1));
-      const currentYear = (appState.hijriCalendar && appState.hijriCalendar.year) || detectAutoHijriDate(new Date()).year;
+      const targetDay = Math.min(30, Math.max(1, parseInt(dInput ? dInput.value : "1", 10) || 1));
+      const targetMonth = Math.min(12, Math.max(1, parseInt(mSelect ? mSelect.value : "1", 10) || 1));
+
+      const now = new Date();
+      const autoToday = detectAutoHijriDate(now);
+      let deltaDays = targetDay - autoToday.day;
+      if (deltaDays > 15) deltaDays -= 30;
+      if (deltaDays < -15) deltaDays += 30;
+
+      const shifted = new Date(now.getTime());
+      shifted.setDate(shifted.getDate() + deltaDays);
+      const preview = detectAutoHijriDate(shifted);
 
       appState.hijriCalendar = {
-        day,
-        month,
-        year: currentYear,
-        manualSharia: true
+        day: targetDay,
+        month: targetMonth,
+        year: preview.year || autoToday.year,
+        manualSharia: true,
+        offsetDays: deltaDays,
+        anchorISO: now.toISOString().slice(0, 10)
       };
+      appState.updatedAt = Date.now();
+      markLocalMutationLock(25000);
       KhatmaDataLayer.saveState(appState);
+
       if (box) box.classList.add("hidden");
       renderHeaderDateAndRole();
       updateNotifStatusLabels();
       renderAmaraPrayersAndRamadanImsak();
       renderAdminHijriSummary();
       renderAdminPrayerOffsetsSummary();
-      if (fb) fb.innerHTML = `<div class="alert alert-info">تم تحديث اليوم الهجري حسب الرؤية.</div>`;
+      if (fb) {
+        fb.innerHTML = `<div class="alert alert-info">تم حفظ الإزاحة (${deltaDays >= 0 ? "+" : ""}${deltaDays} يوم) وسيستمر التقويم تلقائياً.</div>`;
+      }
       await KhatmaDataLayer.pushFullStateToSupabase(appState);
     }
 
     async function restoreAutoHijriDay() {
       const fb = document.getElementById("quickHijriFeedback");
       const box = document.getElementById("hijriQuickEditorBox");
-      appState.hijriCalendar = detectAutoHijriDate(new Date());
+      const autoNow = detectAutoHijriDate(new Date());
+
+      appState.hijriCalendar = {
+        ...autoNow,
+        manualSharia: false,
+        offsetDays: 0,
+        anchorISO: ""
+      };
+      appState.updatedAt = Date.now();
+      markLocalMutationLock(25000);
       KhatmaDataLayer.saveState(appState);
+
       if (box) box.classList.add("hidden");
       renderHeaderDateAndRole();
       updateNotifStatusLabels();
@@ -4240,9 +4286,10 @@
     function renderAdminHijriSummary() {
       const el = document.getElementById("adminHijriSummaryText");
       if (!el) return;
-      const h = appState.hijriCalendar || detectAutoHijriDate(new Date());
+      const h = getEffectiveHijriDate(new Date());
       const mName = HIJRI_MONTHS[Number(h.month)] || "";
-      el.textContent = `${h.day} ${mName}`;
+      const modeTag = h.manualSharia ? ` (إزاحة ${h.offsetDays >= 0 ? "+" : ""}${h.offsetDays})` : " (تلقائي)";
+      el.textContent = `${h.day} ${mName}${modeTag}`;
     }
 
     function togglePrayerOffsetsEditor() {
@@ -4647,7 +4694,7 @@
 
     function renderHeaderDateAndRole() {
       document.getElementById("headerDateOnly").textContent = KhatmaDataLayer.getDateOnlyLabel(appState.currentWeek);
-      const h = appState.hijriCalendar || detectAutoHijriDate(new Date());
+      const h = getEffectiveHijriDate(new Date());
       const hijriEl = document.getElementById("headerHijriDate");
       if (hijriEl) {
         const mName = HIJRI_MONTHS[Number(h.month)] || "";
