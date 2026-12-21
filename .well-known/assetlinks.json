@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.mustafahilo.qurankhatmat",
+        "sha256_cert_fingerprints": ["B8:C5:C3:B6:C3:DF:52:3A:81:97:83:4E:19:55:D4:EF:57:81:87:AF:02:A0:12:44:BD:A5:B7:64:08:47:4D:13"]
+      }
+    }]
