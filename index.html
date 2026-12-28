@@ -1232,6 +1232,17 @@
     .subscriber-actions .btn { min-height: 54px; font-size: 17px; padding: 10px 12px; border-radius: 12px; }
     .btn-reader-wide { min-height: 46px; font-size: 15.5px; }
     .btn-confirm-yes { min-height: 48px; font-size: 16.5px; min-width: 110px; }
+    .msg-del-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 5px;
+      line-height: 1;
+      font-family: inherit;
+    }
   </style>
 </head>
 <body>
@@ -1612,9 +1623,14 @@
         </div>
         <div class="member-row-head" style="margin-bottom: 6px;">
           <h2 class="card-title" style="margin: 0;">رسائل التواصل (<span id="adminMessagesCount">0</span>)</h2>
-          <button type="button" class="btn btn-gold btn-xs" onclick="toggleReplyAllBar()">
-            الرد على الكل
-          </button>
+          <div class="actions-row" style="gap: 5px;">
+            <button type="button" class="btn btn-gold btn-xs" onclick="toggleReplyAllBar()">
+              الرد على الكل
+            </button>
+            <button type="button" class="btn btn-danger btn-xs" onclick="askClearAllAdminMessages()">
+              حذف جميع الرسائل
+            </button>
+          </div>
         </div>
         <div id="replyAllBox" class="hijri-quick-editor hidden" style="margin-top: 0; margin-bottom: 7px;">
           <input
@@ -1717,6 +1733,17 @@
       <div style="display: flex; gap: 8px; justify-content: center;">
         <button type="button" class="btn btn-primary btn-confirm-yes" onclick="confirmSubscriberAssignmentsNow()">نعم</button>
         <button type="button" class="btn btn-outline btn-confirm-yes" onclick="closeConfirmSubmitModal()">لا</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد إجراءات المدير -->
+  <div id="adminConfirmModal" class="qibla-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="qibla-modal-card" style="max-width: 340px; text-align: center;">
+      <p id="adminConfirmText" style="font-size: 17px; font-weight: 700; margin: 6px 0 12px; line-height: 1.5;"></p>
+      <div style="display: flex; gap: 8px; justify-content: center;">
+        <button type="button" class="btn btn-danger btn-confirm-yes" onclick="runAdminConfirm()">نعم، احذف</button>
+        <button type="button" class="btn btn-outline btn-confirm-yes" onclick="closeAdminConfirm()">لا</button>
       </div>
     </div>
   </div>
@@ -2122,6 +2149,19 @@
           throw new Error(`Supabase UPSERT ${table} failed (${res.status}): ${errText}`);
         }
         return res.json().catch(() => []);
+      },
+
+      async remove(table, filterQuery) {
+        const url = `${REST_BASE}/${table}?${filterQuery}`;
+        const res = await fetch(url, {
+          method: "DELETE",
+          headers: this.headers("return=representation")
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          throw new Error(`Supabase DELETE ${table} failed (${res.status}): ${errText}`);
+        }
+        return res.json().catch(() => []);
       }
     };
 
@@ -2184,6 +2224,7 @@
         progressByWeek: {},
         pendingProgressIds: {},
         messages: [],
+        messagesClearedAt: 0,
         hijriCalendar: detectAutoHijriDate(new Date()),
         imsakiyaTable: DEFAULT_IMSAAKIYA_TABLE,
         soundSettings: {
@@ -2351,7 +2392,8 @@
         imsakiyaTable,
         soundSettings,
         templateConfig,
-        messagesOpen: parsed.messagesOpen === true
+        messagesOpen: parsed.messagesOpen === true,
+        messagesClearedAt: Number(parsed.messagesClearedAt) || 0
       };
     }
 
@@ -2448,6 +2490,7 @@
           proxyLinks: state.proxyLinks || {},
           prayerOffsets: state.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0, imsakBefore: 10, iftarAfter: 0 },
           messagesOpen: state.messagesOpen === true,
+          messagesClearedAt: Number(state.messagesClearedAt) || 0,
           progressByWeek: state.progressByWeek || {},
           hijriCalendar: state.hijriCalendar,
           imsakiyaTable: state.imsakiyaTable,
@@ -2680,7 +2723,7 @@
         }
       },
 
-      async syncMessageToSupabase(msgObj) {
+      async syncMessageToSupabase(msgObj, stateRef) {
         setSyncBadge("syncing", "مزامنة...");
         try {
           const payloadText = JSON.stringify({
@@ -2695,7 +2738,7 @@
             timestamp: Number(msgObj.timestamp) || Date.now()
           });
 
-          await SupabaseClient.upsert("direct_messages", [{
+          const insertedRows = await SupabaseClient.upsert("direct_messages", [{
             khatma_id: "khatma-1",
             sender_name: msgObj.senderName || ADMIN_DISPLAY_NAME,
             recipient_phone: this.normalizePhone(msgObj.senderPhone),
@@ -2703,6 +2746,10 @@
             message_text: payloadText,
             is_read: Boolean(msgObj.replyText)
           }]);
+          if (Array.isArray(insertedRows) && insertedRows[0] && insertedRows[0].id) {
+            msgObj.dbId = String(insertedRows[0].id);
+            if (stateRef) this.saveLocalState(stateRef);
+          }
           setSyncBadge("online", "متصل · SB");
           return true;
         } catch (err) {
@@ -2737,6 +2784,7 @@
           let cloudImsakiya = currentLocal.imsakiyaTable;
           let cloudSound = currentLocal.soundSettings;
           let cloudMessagesOpen = null;
+          let cloudMessagesClearedAt = 0;
           let templateConfig = currentLocal.templateConfig || {
             preambleLines: [...DEFAULT_PREAMBLE_LINES],
             postambleLines: [...DEFAULT_POSTAMBLE_LINES]
@@ -2769,6 +2817,9 @@
                   };
                 }
                 if (typeof meta.messagesOpen === "boolean") cloudMessagesOpen = meta.messagesOpen;
+                if ((Number(meta.messagesClearedAt) || 0) > cloudMessagesClearedAt) {
+                  cloudMessagesClearedAt = Number(meta.messagesClearedAt) || 0;
+                }
                 if (Array.isArray(meta.imsakiyaTable)) cloudImsakiya = meta.imsakiyaTable;
                 if (meta.soundSettings) cloudSound = meta.soundSettings;
               }
@@ -2934,6 +2985,11 @@
             parsedMessages.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
           }
 
+          const effectiveMessagesClearedAt = Math.max(cloudMessagesClearedAt, Number(currentLocal.messagesClearedAt) || 0);
+          const baseMessagesForMerge = parsedMessages.length > 0 ? parsedMessages : currentLocal.messages;
+          const effectiveMessages = (baseMessagesForMerge || []).filter(
+            (m) => (Number(m.timestamp) || 0) > effectiveMessagesClearedAt
+          );
           const effectivePrayerOffsets = (Date.now() < pendingLocalMutationUntil && currentLocal.prayerOffsets)
             ? currentLocal.prayerOffsets
             : cloudPrayerOffsets;
@@ -2953,7 +3009,8 @@
             proxyLinks: effectiveProxyLinks,
             progressByWeek: mergedProgress,
             pendingProgressIds: currentLocal.pendingProgressIds || {},
-            messages: parsedMessages.length > 0 ? parsedMessages : currentLocal.messages,
+            messages: effectiveMessages,
+            messagesClearedAt: effectiveMessagesClearedAt,
             hijriCalendar: cloudHijri,
             prayerOffsets: effectivePrayerOffsets,
             imsakiyaTable: cloudImsakiya,
@@ -3111,7 +3168,7 @@
         };
         state.messages.unshift(msgObj);
         this.saveState(state);
-        this.syncMessageToSupabase(msgObj);
+        this.syncMessageToSupabase(msgObj, state);
         return msgObj;
       },
 
@@ -3134,7 +3191,7 @@
         };
         state.messages.unshift(adminReplyObj);
         this.saveState(state);
-        this.syncMessageToSupabase(adminReplyObj);
+        this.syncMessageToSupabase(adminReplyObj, state);
         return true;
       },
 
@@ -3431,6 +3488,54 @@
         this.saveState(state);
         const synced = await this.pushFullStateToSupabase(state);
         return { ok: true, count: state.members.length, synced };
+      },
+
+      async deleteMessageFromSupabase(msgObj) {
+        try {
+          const dbId = msgObj && msgObj.dbId ? String(msgObj.dbId) : "";
+          if (dbId) {
+            await SupabaseClient.remove("direct_messages", `id=eq.${encodeURIComponent(dbId)}`);
+            return true;
+          }
+          const msgId = msgObj && msgObj.id ? String(msgObj.id) : "";
+          if (!msgId) return false;
+          await SupabaseClient.remove("direct_messages", `message_text=like.${encodeURIComponent("*" + msgId + "*")}`);
+          return true;
+        } catch (e) {
+          console.error(e);
+          return false;
+        }
+      },
+
+      async deleteThreadMessagesFromSupabase(messagesArr) {
+        if (!Array.isArray(messagesArr) || messagesArr.length === 0) return true;
+        let allOk = true;
+        const phones = [...new Set(messagesArr.map((m) => this.normalizePhone(m.senderPhone)).filter(Boolean))];
+        for (const phoneVal of phones) {
+          try {
+            await SupabaseClient.remove("direct_messages", `recipient_phone=eq.${encodeURIComponent(phoneVal)}`);
+          } catch (e) {
+            console.error(e);
+            allOk = false;
+          }
+        }
+        for (const m of messagesArr) {
+          if (!this.normalizePhone(m.senderPhone)) {
+            const ok = await this.deleteMessageFromSupabase(m);
+            if (!ok) allOk = false;
+          }
+        }
+        return allOk;
+      },
+
+      async clearAllMessagesFromSupabase() {
+        try {
+          await SupabaseClient.remove("direct_messages", "id=not.is.null");
+          return true;
+        } catch (e) {
+          console.error(e);
+          return false;
+        }
       }
     };
 
@@ -5451,6 +5556,123 @@
         .join("");
     }
 
+    // ===== حذف الرسائل (إجراءات المدير) =====
+    let pendingAdminConfirm = null;
+
+    function askAdminConfirm(messageText, actionFn) {
+      const modal = document.getElementById("adminConfirmModal");
+      const txt = document.getElementById("adminConfirmText");
+      if (!modal || !txt) return;
+      pendingAdminConfirm = actionFn;
+      txt.textContent = messageText;
+      modal.classList.remove("hidden");
+    }
+
+    function closeAdminConfirm() {
+      pendingAdminConfirm = null;
+      const modal = document.getElementById("adminConfirmModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function runAdminConfirm() {
+      const fn = pendingAdminConfirm;
+      closeAdminConfirm();
+      if (typeof fn === "function") fn();
+    }
+
+    function getMessageThreadKey(m) {
+      const phoneKey = KhatmaDataLayer.normalizePhone(m.senderPhone);
+      const nameKey = m.senderType === "admin"
+        ? normalizeNameKey(m.targetName || "مشترك")
+        : normalizeNameKey(m.senderName || "مشترك");
+      return phoneKey || `name:${nameKey}`;
+    }
+
+    function refreshMessagesViews() {
+      if (!isEditingMessageReply && !hasActiveMessageReplyInput()) {
+        renderAdminMessagesList();
+      }
+      renderSubscriberChatThread();
+      const countEl = document.getElementById("adminMessagesCount");
+      if (countEl) {
+        const threadKeys = new Set((appState.messages || []).map(getMessageThreadKey));
+        countEl.textContent = String(threadKeys.size);
+      }
+    }
+
+    function askDeleteAdminMessage(messageId) {
+      askAdminConfirm("هل تريد حذف هذه الرسالة نهائياً؟", () => deleteAdminMessage(messageId));
+    }
+
+    async function deleteAdminMessage(messageId) {
+      const fb = document.getElementById("adminMessagesFeedback");
+      const idx = (appState.messages || []).findIndex((m) => String(m.id) === String(messageId));
+      if (idx === -1) return;
+      const target = appState.messages[idx];
+      appState.messages.splice(idx, 1);
+      KhatmaDataLayer.saveState(appState);
+      refreshMessagesViews();
+      const ok = await KhatmaDataLayer.deleteMessageFromSupabase(target);
+      if (fb) {
+        fb.innerHTML = ok
+          ? `<div class="alert alert-info">تم حذف الرسالة نهائياً.</div>`
+          : `<div class="alert alert-error">تم حذف الرسالة من هذا الجهاز فقط — تعذر حذفها من السحابة (قد تعود عند التحديث).</div>`;
+      }
+      refreshMessagesViews();
+    }
+
+    function askDeleteAdminThread(threadKey) {
+      askAdminConfirm("هل تريد حذف المحادثة كاملة مع صاحبها؟ لا يمكن التراجع.", () => deleteAdminThread(threadKey));
+    }
+
+    async function deleteAdminThread(threadKey) {
+      const fb = document.getElementById("adminMessagesFeedback");
+      const key = String(threadKey);
+      const targets = (appState.messages || []).filter((m) => getMessageThreadKey(m) === key);
+      if (targets.length === 0) return;
+      appState.messages = (appState.messages || []).filter((m) => getMessageThreadKey(m) !== key);
+      if (String(expandedMessageId) === key) expandedMessageId = null;
+      KhatmaDataLayer.saveState(appState);
+      refreshMessagesViews();
+      const ok = await KhatmaDataLayer.deleteThreadMessagesFromSupabase(targets);
+      if (fb) {
+        fb.innerHTML = ok
+          ? `<div class="alert alert-info">تم حذف المحادثة (${targets.length} رسالة) نهائياً.</div>`
+          : `<div class="alert alert-error">تم حذف المحادثة من هذا الجهاز فقط — تعذر حذفها من السحابة.</div>`;
+      }
+      refreshMessagesViews();
+    }
+
+    function askClearAllAdminMessages() {
+      const fb = document.getElementById("adminMessagesFeedback");
+      const count = (appState.messages || []).length;
+      if (count === 0) {
+        if (fb) fb.innerHTML = `<div class="alert alert-info">لا توجد رسائل لحذفها.</div>`;
+        return;
+      }
+      askAdminConfirm(`هل تريد حذف جميع الرسائل (${count} رسالة) نهائياً؟ لا يمكن التراجع.`, () => clearAllAdminMessages());
+    }
+
+    async function clearAllAdminMessages() {
+      const fb = document.getElementById("adminMessagesFeedback");
+      appState.messages = [];
+      appState.messagesClearedAt = Date.now();
+      appState.updatedAt = Date.now();
+      expandedMessageId = null;
+      markLocalMutationLock(25000);
+      KhatmaDataLayer.saveState(appState);
+      refreshMessagesViews();
+      if (fb) fb.innerHTML = `<div class="alert alert-info">جاري حذف جميع الرسائل من السحابة...</div>`;
+      const cloudOk = await KhatmaDataLayer.clearAllMessagesFromSupabase();
+      await KhatmaDataLayer.pushFullStateToSupabase(appState);
+      if (fb) {
+        fb.innerHTML = cloudOk
+          ? `<div class="alert alert-info">تم حذف جميع الرسائل وتصفيرها لجميع الأجهزة.</div>`
+          : `<div class="alert alert-error">تم التصفير على هذا الجهاز فقط — تعذر حذف الرسائل من السحابة.</div>`;
+      }
+      refreshMessagesViews();
+    }
+
     function toggleMessageAccordion(msgId) {
       expandedMessageId = String(expandedMessageId) === String(msgId) ? null : String(msgId);
       renderAdminMessagesList();
@@ -5678,7 +5900,10 @@
                 : `${escapeHtml(bubbleSender)} • ${escapeHtml(m.createdAt)}`;
               return `
                 <div class="chat-msg ${bubbleClass}">
-                  <div class="chat-meta">${metaLabel}</div>
+                  <div class="chat-meta" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <span>${metaLabel}</span>
+                    <button type="button" class="msg-del-btn" title="حذف هذه الرسالة" aria-label="حذف هذه الرسالة" onclick="askDeleteAdminMessage(decodeURIComponent('${encodeURIComponent(String(m.id))}'))">✕</button>
+                  </div>
                   <div>${escapeHtml(m.text)}</div>
                 </div>
               `;
@@ -5712,6 +5937,11 @@
                          />
                          <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminReply('${replyTargetId}')">
                            إرسال رد
+                         </button>
+                       </div>
+                       <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+                         <button type="button" class="btn btn-danger btn-xs" onclick="askDeleteAdminThread(decodeURIComponent('${encodeURIComponent(String(t.key))}'))">
+                           حذف المحادثة كاملة
                          </button>
                        </div>
                      </div>`
