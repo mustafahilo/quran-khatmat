@@ -1214,6 +1214,24 @@
         font-size: 12px;
       }
     }
+    /* ===== المرحلة الأولى: تكبير الخط والأزرار + الزر الواحد ===== */
+    body { font-size: 15.5px; line-height: 1.55; }
+    .card-title { font-size: 16.5px; }
+    .btn { font-size: 14.5px; min-height: 42px; padding: 8px 12px; }
+    .btn-sm { font-size: 13.5px; min-height: 36px; padding: 5px 10px; }
+    .btn-xs { font-size: 13.5px; min-height: 34px; padding: 4px 10px; }
+    .juz-highlight { font-size: 14.5px; padding: 3px 11px; }
+    .status-badge { font-size: 13px; padding: 3px 9px; }
+    .top-confirmation-banner { font-size: 15px; padding: 8px 10px; }
+    .member-row-head { font-size: 14px; }
+    .chat-msg { font-size: 14.5px; }
+    .chat-meta { font-size: 12.5px; }
+    textarea, input, select { font-size: 15px; }
+    textarea.chat-input-compact, .chat-input-compact { font-size: 14.5px; }
+    .subscriber-actions { grid-template-columns: 1fr; }
+    .subscriber-actions .btn { min-height: 54px; font-size: 17px; padding: 10px 12px; border-radius: 12px; }
+    .btn-reader-wide { min-height: 46px; font-size: 15.5px; }
+    .btn-confirm-yes { min-height: 48px; font-size: 16.5px; min-width: 110px; }
   </style>
 </head>
 <body>
@@ -1361,20 +1379,12 @@
         <div id="subscriberStatusBadges" class="actions-row" style="margin-top: 5px;"></div>
         <div class="subscriber-actions">
           <button
-            id="btnAcknowledgeAll"
-            class="btn btn-amber"
+            id="btnConfirmAll"
+            class="btn btn-primary"
             type="button"
-            onclick="confirmAllSubscriberAssignments('acknowledged')"
+            onclick="askConfirmSubscriberAssignments()"
           >
-            علمت بالتبليغ
-          </button>
-          <button
-            id="btnCompleteAll"
-            class="btn btn-blue"
-            type="button"
-            onclick="confirmAllSubscriberAssignments('completed')"
-          >
-            تمت القراءة
+            تم التبليغ وقراءة الأجزاء المكلف بها
           </button>
         </div>
       </div>
@@ -1412,9 +1422,9 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title">إرسال رسالة إلى الإدارة</h3>
+        <h3 class="card-title">رسائل التواصل</h3>
         <div id="subscriberChatThread" class="chat-thread"></div>
-        <div class="chat-compact-compose">
+        <div id="subscriberChatCompose" class="chat-compact-compose">
           <textarea
             id="subscriberChatInput"
             class="chat-input-compact"
@@ -1424,6 +1434,9 @@
           <button type="button" class="btn btn-primary btn-xs" style="flex-shrink: 0;" onclick="sendSubscriberMessageToAdmin()">
             إرسال
           </button>
+        </div>
+        <div id="subscriberChatClosedNotice" class="alert alert-info hidden" style="margin-top: 6px;">
+          الرسائل مغلقة حالياً — تفتحها الإدارة عند الحاجة للنقاش.
         </div>
         <div id="subscriberChatFeedback"></div>
       </div>
@@ -1500,6 +1513,10 @@
           <input id="offsetDhuhrInput" type="number" min="-30" max="30" style="width:62px;" />
           <label style="font-size:12px;">المغرب</label>
           <input id="offsetMaghribInput" type="number" min="-30" max="30" style="width:62px;" />
+          <label style="font-size:12px;">الإمساك قبل الصبح (د)</label>
+          <input id="offsetImsakBeforeInput" type="number" min="0" max="60" style="width:62px;" />
+          <label style="font-size:12px;">الإفطار بعد المغرب (د)</label>
+          <input id="offsetIftarAfterInput" type="number" min="0" max="60" style="width:62px;" />
           <button type="button" class="btn btn-primary btn-xs" onclick="applyPrayerOffsetsEdit()">حفظ</button>
           <button type="button" class="btn btn-outline btn-xs" onclick="resetPrayerOffsets()">تصفير</button>
         </div>
@@ -1542,7 +1559,7 @@
             class="btn btn-amber"
             onclick="selectStatusBoard('unacknowledged')"
           >
-            لم يؤكد العلم (<span id="boardUnackCount">0</span>)
+            لم يتم (<span id="boardUnackCount">0</span>)
           </button>
           <button
             id="boardCompletedBtn"
@@ -1550,7 +1567,7 @@
             class="btn btn-blue"
             onclick="selectStatusBoard('completed')"
           >
-            تمت القراءة (<span id="boardCompletedCount">0</span>)
+            تم (<span id="boardCompletedCount">0</span>)
           </button>
         </div>
 
@@ -1560,9 +1577,6 @@
           <div class="member-row-head">
             <strong id="reportPanelTitle" style="font-size: 13px; color: var(--green-dark);"></strong>
             <div class="actions-row">
-              <button type="button" class="btn btn-danger btn-sm" onclick="showUnreadReadersReport()">
-                لم يقرأ
-              </button>
               <button type="button" class="btn btn-gold btn-sm" onclick="copyCurrentReport()">
                 نسخ
               </button>
@@ -1590,6 +1604,12 @@
       </div>
 
       <div class="card">
+        <div class="hijri-simple-bar" style="margin-bottom: 8px;">
+          <span>استقبال رسائل المشتركين: <strong id="adminMessagesToggleLabel">مغلق</strong></span>
+          <button type="button" id="toggleMessagesBtn" class="btn btn-gold btn-xs" onclick="toggleSubscriberMessages()">
+            فتح الرسائل
+          </button>
+        </div>
         <div class="member-row-head" style="margin-bottom: 6px;">
           <h2 class="card-title" style="margin: 0;">رسائل التواصل (<span id="adminMessagesCount">0</span>)</h2>
           <button type="button" class="btn btn-gold btn-xs" onclick="toggleReplyAllBar()">
@@ -1687,6 +1707,18 @@
     <footer class="app-footer">
       تصميم مصطفى حلو علي
     </footer>
+  </div>
+
+  <!-- نافذة تأكيد الزر الواحد للمشترك -->
+  <div id="confirmSubmitModal" class="qibla-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmSubmitHeading">
+    <div class="qibla-modal-card" style="max-width: 340px; text-align: center;">
+      <p id="confirmSubmitHeading" style="font-size: 19px; font-weight: 700; margin: 6px 0 4px;">هل أنت متأكد؟</p>
+      <p style="font-size: 14px; color: var(--text-muted); margin: 0 0 12px;">سيتم تسجيل أنك بلّغت وقرأت الأجزاء المكلف بها لهذا الأسبوع.</p>
+      <div style="display: flex; gap: 8px; justify-content: center;">
+        <button type="button" class="btn btn-primary btn-confirm-yes" onclick="confirmSubscriberAssignmentsNow()">نعم</button>
+        <button type="button" class="btn btn-outline btn-confirm-yes" onclick="closeConfirmSubmitModal()">لا</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة بوصلة القبلة -->
@@ -2171,10 +2203,13 @@
           }
         },
         proxyLinks: {},
+        messagesOpen: false,
         prayerOffsets: {
           fajr: 0,
           dhuhr: 0,
-          maghrib: 0
+          maghrib: 0,
+          imsakBefore: 10,
+          iftarAfter: 0
         },
         templateConfig: {
           preambleLines: [...DEFAULT_PREAMBLE_LINES],
@@ -2285,13 +2320,22 @@
       const proxyLinks = parsed.proxyLinks && typeof parsed.proxyLinks === "object"
         ? { ...parsed.proxyLinks }
         : {};
-      const prayerOffsets = parsed.prayerOffsets && typeof parsed.prayerOffsets === "object"
-        ? {
-            fajr: Number(parsed.prayerOffsets.fajr) || 0,
-            dhuhr: Number(parsed.prayerOffsets.dhuhr) || 0,
-            maghrib: Number(parsed.prayerOffsets.maghrib) || 0
-          }
-        : { fajr: 0, dhuhr: 0, maghrib: 0 };
+      const prayerOffsetsRaw = parsed.prayerOffsets && typeof parsed.prayerOffsets === "object" ? parsed.prayerOffsets : {};
+      const clampSigned = (v, fb) => {
+        const n = parseInt(v, 10);
+        return Number.isNaN(n) ? fb : Math.max(-30, Math.min(30, n));
+      };
+      const clampPositive = (v, fb) => {
+        const n = parseInt(v, 10);
+        return Number.isNaN(n) ? fb : Math.max(0, Math.min(60, n));
+      };
+      const prayerOffsets = {
+        fajr: clampSigned(prayerOffsetsRaw.fajr, 0),
+        dhuhr: clampSigned(prayerOffsetsRaw.dhuhr, 0),
+        maghrib: clampSigned(prayerOffsetsRaw.maghrib, 0),
+        imsakBefore: clampPositive(prayerOffsetsRaw.imsakBefore, 10),
+        iftarAfter: clampPositive(prayerOffsetsRaw.iftarAfter, 0)
+      };
       return {
         currentWeek,
         updatedAt,
@@ -2306,7 +2350,8 @@
         hijriCalendar,
         imsakiyaTable,
         soundSettings,
-        templateConfig
+        templateConfig,
+        messagesOpen: parsed.messagesOpen === true
       };
     }
 
@@ -2401,7 +2446,8 @@
           updatedAt: state.updatedAt || Date.now(),
           customPhones: state.customPhones || {},
           proxyLinks: state.proxyLinks || {},
-          prayerOffsets: state.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 },
+          prayerOffsets: state.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0, imsakBefore: 10, iftarAfter: 0 },
+          messagesOpen: state.messagesOpen === true,
           progressByWeek: state.progressByWeek || {},
           hijriCalendar: state.hijriCalendar,
           imsakiyaTable: state.imsakiyaTable,
@@ -2454,12 +2500,9 @@
                 if (member) {
                   const cleanPhone = this.normalizePhone(member.phone);
                   const prog = this.getMemberProgress(state, weekNum, member.id);
-                  const notifiedStatus = prog.completed
-                    ? "تمت القراءة"
-                    : prog.acknowledged
-                      ? "علم بالتبليغ"
-                      : "لم يُبلّغ";
-                  const readStatus = prog.completed ? "تمت القراءة" : "لم تُقرأ";
+                  const isDone = prog.completed || prog.acknowledged;
+                  const notifiedStatus = isDone ? "تمت القراءة" : "لم يُبلّغ";
+                  const readStatus = isDone ? "تمت القراءة" : "لم تُقرأ";
 
                   partRows.push({
                     id: `part_w${weekNum}_k${khatma.id}_s${slot}`,
@@ -2568,12 +2611,9 @@
         };
         this.saveLocalState(state);
 
-        const notifiedStatus = prog.completed
-          ? "تمت القراءة"
-          : prog.acknowledged
-            ? "علم بالتبليغ"
-            : "لم يُبلّغ";
-        const readStatus = prog.completed ? "تمت القراءة" : "لم تُقرأ";
+        const isDone = prog.completed || prog.acknowledged;
+        const notifiedStatus = isDone ? "تمت القراءة" : "لم يُبلّغ";
+        const readStatus = isDone ? "تمت القراءة" : "لم تُقرأ";
 
         setSyncBadge("syncing", "مزامنة...");
         try {
@@ -2693,9 +2733,10 @@
           let currentWeek = currentLocal.currentWeek;
           let cloudUpdatedAt = currentLocal.updatedAt || 0;
           let cloudHijri = currentLocal.hijriCalendar;
-          let cloudPrayerOffsets = currentLocal.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 };
+          let cloudPrayerOffsets = currentLocal.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0, imsakBefore: 10, iftarAfter: 0 };
           let cloudImsakiya = currentLocal.imsakiyaTable;
           let cloudSound = currentLocal.soundSettings;
+          let cloudMessagesOpen = null;
           let templateConfig = currentLocal.templateConfig || {
             preambleLines: [...DEFAULT_PREAMBLE_LINES],
             postambleLines: [...DEFAULT_POSTAMBLE_LINES]
@@ -2722,9 +2763,12 @@
                   cloudPrayerOffsets = {
                     fajr: Number(meta.prayerOffsets.fajr) || 0,
                     dhuhr: Number(meta.prayerOffsets.dhuhr) || 0,
-                    maghrib: Number(meta.prayerOffsets.maghrib) || 0
+                    maghrib: Number(meta.prayerOffsets.maghrib) || 0,
+                    imsakBefore: Number.isFinite(Number(meta.prayerOffsets.imsakBefore)) ? Number(meta.prayerOffsets.imsakBefore) : 10,
+                    iftarAfter: Number(meta.prayerOffsets.iftarAfter) || 0
                   };
                 }
+                if (typeof meta.messagesOpen === "boolean") cloudMessagesOpen = meta.messagesOpen;
                 if (Array.isArray(meta.imsakiyaTable)) cloudImsakiya = meta.imsakiyaTable;
                 if (meta.soundSettings) cloudSound = meta.soundSettings;
               }
@@ -2914,7 +2958,10 @@
             prayerOffsets: effectivePrayerOffsets,
             imsakiyaTable: cloudImsakiya,
             soundSettings: cloudSound,
-            templateConfig
+            templateConfig,
+            messagesOpen: (Date.now() < pendingLocalMutationUntil)
+              ? currentLocal.messagesOpen === true
+              : (cloudMessagesOpen === null ? currentLocal.messagesOpen === true : cloudMessagesOpen)
           });
 
           this.saveLocalState(merged);
@@ -3095,7 +3142,10 @@
         return state.khatmas.filter((k) => {
           const kMembers = state.members.filter((m) => Number(m.khatmaId) === Number(k.id));
           if (kMembers.length === 0) return false;
-          return kMembers.every((m) => this.getMemberProgress(state, weekNumber, m.id).completed);
+          return kMembers.every((m) => {
+            const p = this.getMemberProgress(state, weekNumber, m.id);
+            return p.completed || p.acknowledged;
+          });
         });
       },
 
@@ -3195,7 +3245,10 @@
 
         if (reportType === "unacknowledged") {
           const items = scopedMembers
-            .filter((m) => !this.getMemberProgress(state, weekNum, m.id).acknowledged)
+            .filter((m) => {
+              const p = this.getMemberProgress(state, weekNum, m.id);
+              return !(p.acknowledged || p.completed);
+            })
             .map((m) => {
               const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
               const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
@@ -3204,14 +3257,17 @@
             });
 
           return {
-            title: `لم يؤكدوا العلم — ${scopeLabel}`,
-            text: [`لم يؤكدوا العلم — ${scopeLabel}`, dateHeader, "", ...(items.length ? items : ["الجميع أكدوا العلم."])].join("\n")
+            title: `لم يتم — ${scopeLabel}`,
+            text: [`لم يتموا التبليغ والقراءة — ${scopeLabel}`, dateHeader, "", ...(items.length ? items : ["تم الجميع."])].join("\n")
           };
         }
 
         if (reportType === "completed") {
           const items = scopedMembers
-            .filter((m) => this.getMemberProgress(state, weekNum, m.id).completed)
+            .filter((m) => {
+              const p = this.getMemberProgress(state, weekNum, m.id);
+              return p.completed || p.acknowledged;
+            })
             .map((m) => {
               const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
               const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
@@ -3220,25 +3276,13 @@
             });
 
           return {
-            title: `تمت القراءة — ${scopeLabel}`,
-            text: [`تمت القراءة — ${scopeLabel}`, dateHeader, "", ...(items.length ? items : ["لا يوجد قراءة مكتملة بعد."])].join("\n")
+            title: `تم — ${scopeLabel}`,
+            text: [`تم التبليغ والقراءة — ${scopeLabel}`, dateHeader, "", ...(items.length ? items : ["لم يتم أحد بعد."])].join("\n")
           };
         }
 
         if (reportType === "unread") {
-          const items = scopedMembers
-            .filter((m) => !this.getMemberProgress(state, weekNum, m.id).completed)
-            .map((m) => {
-              const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
-              const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
-              const juz = this.calculateJuzForWeek(m.baseJuz, weekNum);
-              return `• ${m.name} (${kTitle} - الجزء ${juz})`;
-            });
-
-          return {
-            title: `لم يقرأوا بعد — ${scopeLabel}`,
-            text: [`لم يقرأوا بعد — ${scopeLabel}`, dateHeader, "", ...(items.length ? items : ["أتم الجميع القراءة."])].join("\n")
-          };
+          return this.buildReportPayload(state, "unacknowledged", scopeValue);
         }
 
         const allCompletedKhatmas = this.getCompletedKhatmas(state, weekNum);
@@ -3907,8 +3951,11 @@
       }
       ss.enabled = Boolean(ss.defaultEnabled || ss.uploadedEnabled);
       appState.soundSettings = ss;
+      appState.updatedAt = Date.now();
+      markLocalMutationLock(25000);
       KhatmaDataLayer.saveState(appState);
       renderSoundControlsView();
+      KhatmaDataLayer.pushFullStateToSupabase(appState).catch(() => null);
     }
 
     function toggleUploadedVoicesMode() {
@@ -3933,8 +3980,11 @@
       }
       ss.enabled = Boolean(ss.defaultEnabled || ss.uploadedEnabled);
       appState.soundSettings = ss;
+      appState.updatedAt = Date.now();
+      markLocalMutationLock(25000);
       KhatmaDataLayer.saveState(appState);
       renderSoundControlsView();
+      KhatmaDataLayer.pushFullStateToSupabase(appState).catch(() => null);
     }
 
     function triggerSlotAudioUpload(slotKey) {
@@ -4001,17 +4051,30 @@
       if (eidEl) eidEl.textContent = `العيد: ${slots.eid ? "مرفوع" : "افتراضي"}`;
     }
 
-    function getCurrentHijriImsakAndIftar(h) {
-      const dayNum = Math.min(30, Math.max(1, Number(h.day || 1)));
-      const table = Array.isArray(appState.imsakiyaTable) && appState.imsakiyaTable.length > 0
-        ? appState.imsakiyaTable
-        : DEFAULT_IMSAAKIYA_TABLE;
-      const entry = table.find((r) => Number(r.day) === dayNum) || table[0] || { imsak: "04:55", iftar: "17:42" };
+    function getCurrentHijriImsakAndIftar(h, dateObj = new Date()) {
+      // الإمساك والإفطار يُحسبان من وقتَي الصبح والمغرب المعايرين:
+      // الإمساك = الصبح − (imsakBefore دقيقة، الافتراضي 10) | الإفطار = المغرب + (iftarAfter دقيقة، الافتراضي 0)
+      const prayers = getAmaraPrayerTimes(dateObj);
+      const off = (appState && appState.prayerOffsets) || {};
+      const imsakBeforeRaw = parseInt(off.imsakBefore, 10);
+      const iftarAfterRaw = parseInt(off.iftarAfter, 10);
+      const imsakBefore = Number.isNaN(imsakBeforeRaw) ? 10 : Math.max(0, Math.min(60, imsakBeforeRaw));
+      const iftarAfter = Number.isNaN(iftarAfterRaw) ? 0 : Math.max(0, Math.min(60, iftarAfterRaw));
+
+      const fajrMins = hhmmToMinutes(prayers.fajr24);
+      const maghribMins = hhmmToMinutes(prayers.maghrib24);
+      const to24 = (mins) => {
+        const m = ((Math.round(mins) % 1440) + 1440) % 1440;
+        return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      };
+
+      const imsak24 = fajrMins === null ? "04:45" : to24(fajrMins - imsakBefore);
+      const iftar24 = maghribMins === null ? "17:42" : to24(maghribMins + iftarAfter);
       return {
-        imsak24: entry.imsak || "04:55",
-        iftar24: entry.iftar || "17:42",
-        imsak: formatHhmmTo12HourAr(entry.imsak || "04:55"),
-        iftar: formatHhmmTo12HourAr(entry.iftar || "17:42")
+        imsak24,
+        iftar24,
+        imsak: formatHhmmTo12HourAr(imsak24),
+        iftar: formatHhmmTo12HourAr(iftar24)
       };
     }
 
@@ -4020,7 +4083,7 @@
       const prayers = getAmaraPrayerTimes(now);
       const h = getEffectiveHijriDate(now);
       const isRamadan = Number(h.month) === 9;
-      const imsakIftar = getCurrentHijriImsakAndIftar(h);
+      const imsakIftar = getCurrentHijriImsakAndIftar(h, now);
 
       const fEl = document.getElementById("amaraFajrTime");
       const dEl = document.getElementById("amaraDhuhrTime");
@@ -4105,7 +4168,7 @@
       }
 
       if (m === 9) {
-        const imsakIftar = getCurrentHijriImsakAndIftar(h);
+        const imsakIftar = getCurrentHijriImsakAndIftar(h, now);
         if (hhmm === imsakIftar.imsak24) {
           lastTriggeredMinuteKey = key;
           const msg = "حان الآن موعد الإمساك";
@@ -4297,13 +4360,17 @@
       if (!box) return;
       const willOpen = box.classList.contains("hidden");
       if (willOpen) {
-        const off = appState.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 };
+        const off = appState.prayerOffsets || {};
         const fIn = document.getElementById("offsetFajrInput");
         const dIn = document.getElementById("offsetDhuhrInput");
         const mIn = document.getElementById("offsetMaghribInput");
+        const ibIn = document.getElementById("offsetImsakBeforeInput");
+        const iaIn = document.getElementById("offsetIftarAfterInput");
         if (fIn) fIn.value = Number(off.fajr) || 0;
         if (dIn) dIn.value = Number(off.dhuhr) || 0;
         if (mIn) mIn.value = Number(off.maghrib) || 0;
+        if (ibIn) ibIn.value = Number.isFinite(Number(off.imsakBefore)) ? Number(off.imsakBefore) : 10;
+        if (iaIn) iaIn.value = Number(off.iftarAfter) || 0;
         box.classList.remove("hidden");
         isEditingPrayerOffsets = true;
         markLocalMutationLock(30000);
@@ -4316,8 +4383,10 @@
     function renderAdminPrayerOffsetsSummary() {
       const el = document.getElementById("adminPrayerOffsetsSummary");
       if (!el) return;
-      const off = appState.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0 };
-      el.textContent = `الصبح ${Number(off.fajr) || 0} | الظهر ${Number(off.dhuhr) || 0} | المغرب ${Number(off.maghrib) || 0}`;
+      const off = appState.prayerOffsets || {};
+      const imsakBefore = Number.isFinite(Number(off.imsakBefore)) ? Number(off.imsakBefore) : 10;
+      const iftarAfter = Number(off.iftarAfter) || 0;
+      el.textContent = `الصبح ${Number(off.fajr) || 0} | الظهر ${Number(off.dhuhr) || 0} | المغرب ${Number(off.maghrib) || 0} | الإمساك قبل الصبح ${imsakBefore}د | الإفطار بعد المغرب ${iftarAfter}د`;
     }
 
     async function applyPrayerOffsetsEdit() {
@@ -4328,10 +4397,18 @@
       const box = document.getElementById("prayerOffsetsEditorBox");
 
       const clamp = (v) => Math.max(-30, Math.min(30, parseInt(v, 10) || 0));
+      const clampPos = (v, fb) => {
+        const n = parseInt(v, 10);
+        return Number.isNaN(n) ? fb : Math.max(0, Math.min(60, n));
+      };
+      const ibIn = document.getElementById("offsetImsakBeforeInput");
+      const iaIn = document.getElementById("offsetIftarAfterInput");
       appState.prayerOffsets = {
         fajr: clamp(fIn ? fIn.value : 0),
         dhuhr: clamp(dIn ? dIn.value : 0),
-        maghrib: clamp(mIn ? mIn.value : 0)
+        maghrib: clamp(mIn ? mIn.value : 0),
+        imsakBefore: clampPos(ibIn ? ibIn.value : 10, 10),
+        iftarAfter: clampPos(iaIn ? iaIn.value : 0, 0)
       };
       appState.updatedAt = Date.now();
       isEditingPrayerOffsets = false;
@@ -4350,7 +4427,7 @@
     }
 
     async function resetPrayerOffsets() {
-      appState.prayerOffsets = { fajr: 0, dhuhr: 0, maghrib: 0 };
+      appState.prayerOffsets = { fajr: 0, dhuhr: 0, maghrib: 0, imsakBefore: 10, iftarAfter: 0 };
       appState.updatedAt = Date.now();
       isEditingPrayerOffsets = false;
       markLocalMutationLock(25000);
@@ -4385,6 +4462,8 @@
       } else {
         delete appState.proxyLinks[target.id];
         delete appState.proxyLinks[keyByName];
+        delete proxyDraftByMemberId[memberId];
+        if (activeProxyEditorMemberId === memberId) activeProxyEditorMemberId = null;
       }
       appState.updatedAt = Date.now();
       KhatmaDataLayer.saveState(appState);
@@ -4714,27 +4793,56 @@
       }
     }
 
+    function areAllSubscriberAssignmentsDone() {
+      if (!activeSubscriberPhone) return false;
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      if (matches.length === 0) return false;
+      return matches.every((m) => {
+        const p = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
+        return p.completed || p.acknowledged;
+      });
+    }
+
+    function askConfirmSubscriberAssignments() {
+      if (!activeSubscriberPhone) return;
+      if (areAllSubscriberAssignmentsDone()) return;
+      const modal = document.getElementById("confirmSubmitModal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    function closeConfirmSubmitModal() {
+      const modal = document.getElementById("confirmSubmitModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function confirmSubscriberAssignmentsNow() {
+      closeConfirmSubmitModal();
+      confirmAllSubscriberAssignments("completed");
+    }
+
     function confirmAllSubscriberAssignments(mode) {
       if (!activeSubscriberPhone) return;
       const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      // زر واحد: تأكيد التبليغ وقراءة الأجزاء معاً
       matches.forEach((m) => {
         const currentProg = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
-        if (mode === "acknowledged" && !currentProg.acknowledged) {
-          KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, m.id, "acknowledged");
-        } else if (mode === "completed" && !currentProg.completed) {
+        if (!currentProg.completed && !currentProg.acknowledged) {
           KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, m.id, "completed");
         }
       });
-      if (mode === "completed") {
-        sendBrowserNotification(
-          "الختمات القرآنية المباركة",
-          "تقبل الله أعمالكم — أتممت قراءة الأجزاء المكلف بها لهذا الأسبوع",
-          `done_w${appState.currentWeek}_${activeSubscriberPhone}`,
-          { kind: "khatma_completed" }
-        );
-      }
+      sendBrowserNotification(
+        "الختمات القرآنية المباركة",
+        "تقبل الله أعمالكم — تم تسجيل التبليغ وقراءة الأجزاء المكلف بها لهذا الأسبوع",
+        `done_w${appState.currentWeek}_${activeSubscriberPhone}`,
+        { kind: "khatma_completed" }
+      );
 
       renderSubscriberSection();
+      const banner = document.getElementById("topConfirmationBanner");
+      if (banner && areAllSubscriberAssignmentsDone()) {
+        banner.textContent = "تقبل الله أعمالكم";
+        banner.classList.remove("hidden");
+      }
       if (sessionRole === "admin") {
         renderStatusBoardsAndReport();
         if (!isEditingPhoneInput) renderAdminMembersList();
@@ -4866,6 +4974,23 @@
       }
     }
 
+    const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+    let alertAudioUnlocked = false;
+    function primeAlertAudioOnce() {
+      if (alertAudioUnlocked) return;
+      alertAudioUnlocked = true;
+      try {
+        if (!alertAudioEl) alertAudioEl = new Audio();
+        alertAudioEl.src = SILENT_WAV_DATA_URI;
+        const p = alertAudioEl.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => { try { alertAudioEl.pause(); } catch (e) {} }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    document.addEventListener("pointerdown", primeAlertAudioOnce, { once: true, passive: true });
+    document.addEventListener("keydown", primeAlertAudioOnce, { once: true });
+
     function initAudioListeners() {
       const audioPlayer = document.getElementById("embeddedJuzAudioPlayer");
       if (audioPlayer) {
@@ -4913,6 +5038,11 @@
         return;
       }
 
+      if (appState.messagesOpen !== true) {
+        feedback.innerHTML = `<div class="alert alert-error">الرسائل مغلقة حالياً من الإدارة.</div>`;
+        return;
+      }
+
       const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
       const senderName = matches.length > 0
         ? KhatmaDataLayer.resolveSubscriberDisplayName(matches, activeSubscriberPhone)
@@ -4925,6 +5055,15 @@
         text
       });
 
+      // إشعار المدير بوصول رسالة جديدة (إشعار خلفي عبر دالة send-push)
+      invokeSendPushFunction({
+        phone: "admin",
+        title: `رسالة جديدة من ${senderName}`,
+        body: text.length > 90 ? text.slice(0, 87) + "..." : text,
+        tag: `admin_msg_${Date.now()}`,
+        url: "./"
+      }).catch(() => {});
+
       input.value = "";
       feedback.innerHTML = `<div class="alert alert-info">تم الإرسال.</div>`;
       renderSubscriberChatThread();
@@ -4933,6 +5072,12 @@
     function renderSubscriberChatThread() {
       const container = document.getElementById("subscriberChatThread");
       if (!container || !activeSubscriberPhone) return;
+
+      const composeEl = document.getElementById("subscriberChatCompose");
+      const closedNotice = document.getElementById("subscriberChatClosedNotice");
+      const messagesAreOpen = appState.messagesOpen === true;
+      if (composeEl) composeEl.classList.toggle("hidden", !messagesAreOpen);
+      if (closedNotice) closedNotice.classList.toggle("hidden", messagesAreOpen);
 
       const cleanActive = KhatmaDataLayer.normalizePhone(activeSubscriberPhone);
       const myMessages = appState.messages.filter(
@@ -4976,8 +5121,7 @@
       const listContainer = document.getElementById("subscriberAssignmentsList");
       const badgesBox = document.getElementById("subscriberStatusBadges");
       const topBanner = document.getElementById("topConfirmationBanner");
-      const ackBtn = document.getElementById("btnAcknowledgeAll");
-      const completeBtn = document.getElementById("btnCompleteAll");
+      const confirmBtn = document.getElementById("btnConfirmAll");
       const readerBtns = document.getElementById("readerActionButtons");
 
       if (sessionRole !== "subscriber" || !activeSubscriberPhone) {
@@ -5022,31 +5166,23 @@
         )
         .join("");
 
-      const allAck = assignments.every((a) => a.prog.acknowledged);
-      const allDone = assignments.every((a) => a.prog.completed);
+      const allDone = assignments.every((a) => a.prog.completed || a.prog.acknowledged);
 
       if (allDone) {
-        topBanner.textContent = "تم تأكيد اتمام القراءة تقبل الله اعمالكم";
-        topBanner.classList.remove("hidden");
-      } else if (allAck) {
-        topBanner.textContent = "تم التبليغ";
+        topBanner.textContent = "تقبل الله أعمالكم";
         topBanner.classList.remove("hidden");
       } else {
         topBanner.classList.add("hidden");
       }
 
-      ackBtn.disabled = allAck;
-      ackBtn.textContent = allAck ? "تم التبليغ" : "علمت بالتبليغ";
-
-      completeBtn.disabled = allDone;
-      completeBtn.textContent = allDone ? "تم تأكيد اتمام القراءة" : "تمت القراءة";
+      if (confirmBtn) {
+        confirmBtn.disabled = allDone;
+        confirmBtn.textContent = allDone ? "تم التبليغ وقراءة الأجزاء المكلف بها ✓" : "تم التبليغ وقراءة الأجزاء المكلف بها";
+      }
 
       badgesBox.innerHTML = `
-        <span class="status-badge ${allAck ? "status-ack" : "status-none"}">
-          ${allAck ? "تم التبليغ" : "بانتظار العلم"}
-        </span>
         <span class="status-badge ${allDone ? "status-done" : "status-none"}">
-          ${allDone ? "تمت القراءة" : "بانتظار القراءة"}
+          ${allDone ? "تم" : "لم يتم"}
         </span>
       `;
 
@@ -5064,6 +5200,24 @@
       renderSubscriberChatThread();
     }
 
+    async function toggleSubscriberMessages() {
+      appState.messagesOpen = !(appState.messagesOpen === true);
+      appState.updatedAt = Date.now();
+      markLocalMutationLock(25000);
+      KhatmaDataLayer.saveState(appState);
+      renderAdminMessagesToggle();
+      renderSubscriberChatThread();
+      await KhatmaDataLayer.pushFullStateToSupabase(appState);
+    }
+
+    function renderAdminMessagesToggle() {
+      const lbl = document.getElementById("adminMessagesToggleLabel");
+      const btn = document.getElementById("toggleMessagesBtn");
+      const isOpen = appState.messagesOpen === true;
+      if (lbl) lbl.textContent = isOpen ? "مفتوح" : "مغلق";
+      if (btn) btn.textContent = isOpen ? "إغلاق الرسائل" : "فتح الرسائل";
+    }
+
     function renderAdminSection(forceEditorSync = false) {
       const admView = document.getElementById("adminView");
       if (sessionRole !== "admin") {
@@ -5076,6 +5230,7 @@
       }
       updateWeeklyPushButtonLabel();
       renderAdminHijriSummary();
+      renderAdminMessagesToggle();
       if (!isEditingPrayerOffsets) {
         renderAdminPrayerOffsetsSummary();
       }
@@ -5103,7 +5258,7 @@
     }
 
     function showUnreadReadersReport() {
-      activeReportType = "unread";
+      activeReportType = "unacknowledged";
       document.getElementById("reportPanelNotice").innerHTML = "";
       renderStatusBoardsAndReport();
     }
@@ -5112,13 +5267,12 @@
       const scope = activeReportScope || "all";
       const scopedMembers = KhatmaDataLayer.getScopeMembers(appState, scope);
 
-      const unackCount = scopedMembers.filter(
-        (m) => !KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id).acknowledged
-      ).length;
-
-      const completedCount = scopedMembers.filter(
-        (m) => KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id).completed
-      ).length;
+      const isMemberDone = (m) => {
+        const p = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
+        return Boolean(p.completed || p.acknowledged);
+      };
+      const unackCount = scopedMembers.filter((m) => !isMemberDone(m)).length;
+      const completedCount = scopedMembers.filter((m) => isMemberDone(m)).length;
 
       document.getElementById("boardUnackCount").textContent = String(unackCount);
       document.getElementById("boardCompletedCount").textContent = String(completedCount);
@@ -5132,7 +5286,10 @@
         .map((k) => {
           const isDone = completedKhatmaIds.has(Number(k.id));
           const kMembers = appState.members.filter((m) => Number(m.khatmaId) === Number(k.id));
-          const doneCount = kMembers.filter((m) => KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id).completed).length;
+          const doneCount = kMembers.filter((m) => {
+            const p = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
+            return p.completed || p.acknowledged;
+          }).length;
           return `
             <button
               type="button"
@@ -5221,11 +5378,9 @@
           const juz = KhatmaDataLayer.calculateJuzForWeek(m.baseJuz, appState.currentWeek);
           const prog = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
 
-          let badgeHtml = `<span class="status-badge status-none">لم يؤكد</span>`;
-          if (prog.completed) {
-            badgeHtml = `<span class="status-badge status-done">تمت القراءة</span>`;
-          } else if (prog.acknowledged) {
-            badgeHtml = `<span class="status-badge status-ack">علم بالجزء</span>`;
+          let badgeHtml = `<span class="status-badge status-none">لم يتم</span>`;
+          if (prog.completed || prog.acknowledged) {
+            badgeHtml = `<span class="status-badge status-done">تم</span>`;
           }
 
           return `
@@ -5395,14 +5550,24 @@
         return;
       }
 
-      const targets = (appState.messages || []).filter((m) => m.senderType !== "admin");
-      if (targets.length === 0) {
+      const incoming = (appState.messages || []).filter((m) => m.senderType !== "admin");
+      // الرد الموحد: مرة واحدة لكل محادثة (آخر رسالة واردة لكل مشترك) بدل تكرار الرد لكل رسالة
+      const latestByThread = new Map();
+      incoming.forEach((m) => {
+        const pKey = KhatmaDataLayer.normalizePhone(m.senderPhone);
+        const threadKey = pKey || `name:${normalizeNameKey(m.senderName || "مشترك")}`;
+        const prev = latestByThread.get(threadKey);
+        if (!prev || (Number(m.timestamp) || 0) >= (Number(prev.timestamp) || 0)) {
+          latestByThread.set(threadKey, m);
+        }
+      });
+      if (latestByThread.size === 0) {
         if (fb) fb.innerHTML = `<div class="alert alert-info">لا توجد رسائل واردة للرد عليها.</div>`;
         return;
       }
 
       const notifiedPhones = new Set();
-      targets.forEach((m) => {
+      latestByThread.forEach((m) => {
         KhatmaDataLayer.replyToMessage(appState, m.id, replyText);
         const pKey = KhatmaDataLayer.normalizePhone(m.senderPhone);
         if (pKey && !notifiedPhones.has(pKey)) {
