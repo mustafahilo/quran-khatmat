@@ -1860,7 +1860,8 @@
     const AUDIO_STORE_NAME = "audio_slots";
     const JUZ_CACHE_PREFIX = "quran_juz_text_v1_";
     const FIXED_RECITER = "ar.abdulbasitmurattal";
-    const ADMIN_DEMO_CODE = "1111@1111";
+    const ADMIN_AUTH_EMAIL = "admin@khatmat.app"; // بريد حساب المدير في Supabase Auth (يُنشأ من لوحة Supabase)
+    const ADMIN_SESSION_KEY = "quran_khatmat_admin_session_v1";
     const ADMIN_DISPLAY_NAME = "أبو تقى";
     const TOTAL_SLOTS = 30;
     const BASE_THURSDAY_ISO = "2026-12-10";
@@ -2101,20 +2102,98 @@
       return (toDeg(Math.atan2(y, x)) + 360) % 360;
     }
 
+    // ===== حساب المدير في Supabase Auth: التحقق من الرمز يتم في الخادم وليس في المتصفح =====
+    let adminSession = null;
+    try {
+      const rawAdminSession = localStorage.getItem(ADMIN_SESSION_KEY);
+      if (rawAdminSession) adminSession = JSON.parse(rawAdminSession);
+    } catch (e) { adminSession = null; }
+
+    function saveAdminSession(data) {
+      if (!data || !data.access_token) return;
+      adminSession = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || "",
+        expires_at: Number(data.expires_at) || (Math.floor(Date.now() / 1000) + (Number(data.expires_in) || 3600)),
+        email: ADMIN_AUTH_EMAIL
+      };
+      try { localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(adminSession)); } catch (e) {}
+    }
+
+    function clearAdminSession() {
+      adminSession = null;
+      try { localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
+    }
+
+    async function verifyAdminCodeWithServer(code) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ email: ADMIN_AUTH_EMAIL, password: String(code || "") })
+        });
+        if (!res.ok) return "wrong";
+        const data = await res.json().catch(() => null);
+        if (!data || !data.access_token) return "wrong";
+        saveAdminSession(data);
+        return "ok";
+      } catch (e) {
+        return "offline";
+      }
+    }
+
+    async function ensureAdminAccessToken() {
+      if (!adminSession || !adminSession.access_token) return "";
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!adminSession.expires_at || nowSec < adminSession.expires_at - 60) return adminSession.access_token;
+      if (!adminSession.refresh_token) return adminSession.access_token;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ refresh_token: adminSession.refresh_token })
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && data.access_token) {
+            saveAdminSession(data);
+            return adminSession.access_token;
+          }
+        }
+      } catch (e) {}
+      return adminSession.access_token;
+    }
+
     const SupabaseClient = {
-      headers(prefer = "") {
+      headers(prefer = "", tokenOverride = "") {
         const h = {
           "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Authorization": `Bearer ${tokenOverride || SUPABASE_PUBLISHABLE_KEY}`,
           "Content-Type": "application/json"
         };
         if (prefer) h["Prefer"] = prefer;
         return h;
       },
 
+      async authHeaders(prefer = "") {
+        let token = "";
+        if (sessionRole === "admin" && adminSession && adminSession.access_token) {
+          token = await ensureAdminAccessToken();
+        }
+        return this.headers(prefer, token);
+      },
+
       async select(table, query = "") {
         const url = `${REST_BASE}/${table}${query ? "?" + query : ""}`;
-        const res = await fetch(url, { headers: this.headers(), cache: "no-store" });
+        const res = await fetch(url, { headers: await this.authHeaders(), cache: "no-store" });
         if (!res.ok) {
           throw new Error(`Supabase GET ${table} failed (${res.status})`);
         }
@@ -2125,7 +2204,7 @@
         const url = `${REST_BASE}/${table}?${filterQuery}`;
         const res = await fetch(url, {
           method: "PATCH",
-          headers: this.headers("return=representation"),
+          headers: await this.authHeaders("return=representation"),
           body: JSON.stringify(patchBody)
         });
         if (!res.ok) {
@@ -2141,7 +2220,7 @@
         const url = `${REST_BASE}/${table}${conflictParam}`;
         const res = await fetch(url, {
           method: "POST",
-          headers: this.headers("resolution=merge-duplicates,return=representation"),
+          headers: await this.authHeaders("resolution=merge-duplicates,return=representation"),
           body: JSON.stringify(rows)
         });
         if (!res.ok) {
@@ -2155,7 +2234,7 @@
         const url = `${REST_BASE}/${table}?${filterQuery}`;
         const res = await fetch(url, {
           method: "DELETE",
-          headers: this.headers("return=representation")
+          headers: await this.authHeaders("return=representation")
         });
         if (!res.ok) {
           const errText = await res.text().catch(() => "");
@@ -3541,6 +3620,11 @@
 
     let appState = KhatmaDataLayer.loadLocalState();
     let sessionRole = localStorage.getItem(SESSION_ROLE_KEY) || "";
+    if (sessionRole === "admin" && !(adminSession && adminSession.access_token)) {
+      // لا توجد جلسة مدير مُتحقَّق منها من الخادم → إعادة الدخول
+      sessionRole = "";
+      localStorage.removeItem(SESSION_ROLE_KEY);
+    }
     let activeSubscriberPhone = sessionRole === "subscriber" ? (localStorage.getItem(SAVED_PHONE_KEY) || "") : "";
     let activeReportType = null;
     let activeReportScope = "all";
@@ -3722,11 +3806,14 @@
       const uploadUrl = `${STORAGE_BASE}/object/${AUDIO_BUCKET}/${filePath}`;
       const contentType = fileBlob.type || (ext === "m4a" ? "audio/mp4" : "audio/mpeg");
 
+      const uploadToken = (sessionRole === "admin" && adminSession && adminSession.access_token)
+        ? await ensureAdminAccessToken()
+        : "";
       const res = await fetch(uploadUrl, {
         method: "POST",
         headers: {
           "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Authorization": `Bearer ${uploadToken || SUPABASE_PUBLISHABLE_KEY}`,
           "Content-Type": contentType,
           "x-upsert": "true"
         },
@@ -4815,7 +4902,7 @@
       }
     }
 
-    function handleUnifiedLogin() {
+    async function handleUnifiedLogin() {
       const input = document.getElementById("unifiedAccessInput");
       const msgBox = document.getElementById("unifiedLoginMessage");
       const rawVal = String(input.value || "").trim();
@@ -4826,27 +4913,36 @@
         return;
       }
 
-      if (rawVal === ADMIN_DEMO_CODE) {
-        sessionRole = "admin";
-        activeSubscriberPhone = "";
-        localStorage.setItem(SESSION_ROLE_KEY, "admin");
-        localStorage.removeItem(SAVED_PHONE_KEY);
-        input.value = "";
-        renderAll(true);
-        subscribeDeviceToWebPush(false).catch(() => null);
-        refreshSyncNow();
-        return;
-      }
-
       const matches = KhatmaDataLayer.findMembersByPhone(appState, rawVal);
       if (matches.length > 0) {
         sessionRole = "subscriber";
         activeSubscriberPhone = KhatmaDataLayer.normalizePhone(rawVal);
         localStorage.setItem(SESSION_ROLE_KEY, "subscriber");
         localStorage.setItem(SAVED_PHONE_KEY, activeSubscriberPhone);
+        clearAdminSession();
         input.value = "";
         renderAll(true);
         refreshSyncNow();
+        return;
+      }
+
+      // ليس رقم مشترك: جرّب رمز المدير — التحقق يتم في خادم Supabase (Auth) وليس في الجهاز
+      msgBox.innerHTML = `<div class="alert alert-info">جاري التحقق من رمز المدير...</div>`;
+      const verdict = await verifyAdminCodeWithServer(rawVal);
+      if (verdict === "ok") {
+        sessionRole = "admin";
+        activeSubscriberPhone = "";
+        localStorage.setItem(SESSION_ROLE_KEY, "admin");
+        localStorage.removeItem(SAVED_PHONE_KEY);
+        input.value = "";
+        msgBox.innerHTML = "";
+        renderAll(true);
+        subscribeDeviceToWebPush(false).catch(() => null);
+        refreshSyncNow();
+        return;
+      }
+      if (verdict === "offline") {
+        msgBox.innerHTML = `<div class="alert alert-error">تعذر الاتصال بالإنترنت للتحقق من رمز المدير. حاول مجدداً.</div>`;
         return;
       }
 
@@ -4856,6 +4952,16 @@
     function logoutCurrentSession() {
       stopAudioPlaybackCompletely();
       stopActiveAlertAudioImmediately();
+      try {
+        const oldToken = adminSession && adminSession.access_token;
+        if (oldToken) {
+          fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+            method: "POST",
+            headers: { "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": `Bearer ${oldToken}` }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+      clearAdminSession();
       sessionRole = "";
       activeSubscriberPhone = "";
       activeReaderJuz = null;
@@ -5690,12 +5796,15 @@
 
     async function invokeSendPushFunction(payload) {
       const fnUrl = `${SUPABASE_URL}/functions/v1/send-push`;
+      const pushToken = (sessionRole === "admin" && adminSession && adminSession.access_token)
+        ? await ensureAdminAccessToken()
+        : "";
       const res = await fetch(fnUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+          "Authorization": `Bearer ${pushToken || SUPABASE_PUBLISHABLE_KEY}`
         },
         body: JSON.stringify(payload || {})
       });
