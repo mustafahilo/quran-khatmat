@@ -157,22 +157,30 @@
     .qibla-trigger-btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 5px 9px;
-      min-height: 34px;
-      border-radius: 9px;
-      border: 1.5px solid var(--gold);
-      background: linear-gradient(135deg, var(--gold-soft), #efe3c4);
-      color: var(--green-dark);
+      gap: 6px;
+      padding: 8px 13px;
+      min-height: 40px;
+      border-radius: 11px;
+      border: 2px solid var(--gold);
+      background: linear-gradient(135deg, #1b4332, #2d6a4f);
+      color: #fff9e8;
       font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
       cursor: pointer;
       flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(27, 67, 50, 0.35), 0 0 0 2px rgba(176, 141, 87, 0.25);
     }
 
     .qibla-trigger-btn:hover {
-      background: #e9d9b2;
+      background: linear-gradient(135deg, #2d6a4f, #40916c);
+      box-shadow: 0 5px 16px rgba(27, 67, 50, 0.45), 0 0 0 2px rgba(176, 141, 87, 0.45);
+    }
+
+    .qibla-trigger-btn .qibla-btn-icon {
+      color: var(--gold-soft, #f3e7c8);
+      width: 17px;
+      height: 17px;
     }
 
     .qibla-btn-icon {
@@ -879,7 +887,7 @@
 
     .sound-slots-mini-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
       margin-top: 8px;
     }
@@ -1243,6 +1251,74 @@
       line-height: 1;
       font-family: inherit;
     }
+    /* ويدجت الإشعارات في الهيدر (بدل الترحيب العلوي) */
+    .header-notif-widget {
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* لافتة الإعلان للمشتركين */
+    .announcement-banner {
+      margin: 0 0 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, #fff8e6, var(--gold-soft));
+      box-shadow: 0 2px 8px rgba(176, 141, 87, 0.25);
+    }
+    .announcement-banner-head {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin-bottom: 4px;
+    }
+    .announcement-banner-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: #2b2b2b;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    /* محرر معايرة الأذان المُدمج: سطران فقط */
+    .hijri-quick-editor.prayer-offsets-compact {
+      display: block;
+      padding: 8px 9px;
+    }
+    .hijri-quick-editor.prayer-offsets-compact.hidden {
+      display: none;
+    }
+    .prayer-offsets-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      margin-bottom: 6px;
+    }
+    .prayer-offsets-row:last-child {
+      margin-bottom: 0;
+    }
+    .prayer-offsets-row label {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .prayer-offsets-row .offset-mini-input {
+      width: 44px;
+      min-width: 0;
+      padding: 3px 2px;
+      min-height: 30px;
+      text-align: center;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .prayer-offsets-row .btn {
+      padding: 4px 8px;
+      min-height: 30px;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
@@ -1278,10 +1354,13 @@
       </div>
 
       <div class="header-meta-row">
-        <div class="header-user-col">
-          <span class="welcome-tiny-label">مرحباً بكم</span>
-          <span id="headerRoleBadge" class="header-role-name"></span>
+        <div id="headerNotifWidget" class="header-user-col header-notif-widget hidden">
+          <span id="headerNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
+          <button id="headerNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
+            تفعيل الإشعارات
+          </button>
         </div>
+        <div id="headerRoleBadge" class="header-role-name hidden"></div>
         <div class="header-dates-col">
           <span id="headerDateOnly" class="header-gregorian-date">10/12/2026</span>
           <span id="headerHijriDate" class="header-hijri-date"></span>
@@ -1362,15 +1441,14 @@
     </div>
 
     <main id="subscriberView" class="hidden">
+      <div id="subscriberAnnouncementBanner" class="announcement-banner hidden" role="status" aria-live="polite">
+        <div class="announcement-banner-head">📢 إعلان من الإدارة</div>
+        <div id="subscriberAnnouncementText" class="announcement-banner-text"></div>
+      </div>
+
       <div id="subscriberWelcomeBanner" class="subscriber-welcome-line welcome-anim">
         <div class="welcome-inline-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div class="welcome-greeting-text">مرحباً بكم: <span id="subName"></span></div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span id="subNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
-            <button id="subNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
-              تفعيل الإشعارات
-            </button>
-          </div>
         </div>
         <div id="subNotifFeedback"></div>
       </div>
@@ -1457,12 +1535,6 @@
       <div id="adminWelcomeBanner" class="subscriber-welcome-line welcome-anim">
         <div class="welcome-inline-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div class="welcome-greeting-text">مرحباً بكم: <span>أبو تقى</span></div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span id="adminNotifStatusText" class="notif-status-tag">الإشعارات الخلفية</span>
-            <button id="adminNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
-              تفعيل الإشعارات
-            </button>
-          </div>
         </div>
         <div id="adminNotifFeedback"></div>
       </div>
@@ -1513,23 +1585,27 @@
 
         <!-- معايرة مواقيت الصلاة بالدقائق (بنفس أسلوب التقويم الهجري) -->
         <div class="hijri-simple-bar" style="margin-top: 6px;">
-          <span>معايرة الأذان (دقائق): <strong id="adminPrayerOffsetsSummary">الصبح 0 | الظهر 0 | المغرب 0</strong></span>
+          <span>معايرة الأذان بالدقائق: <strong id="adminPrayerOffsetsSummary">الصبح 0 | الظهر 0 | المغرب 0</strong></span>
           <button type="button" class="btn btn-gold btn-xs" onclick="togglePrayerOffsetsEditor()">عدل</button>
         </div>
 
-        <div id="prayerOffsetsEditorBox" class="hijri-quick-editor hidden">
-          <label style="font-size:12px;">الصبح</label>
-          <input id="offsetFajrInput" type="number" min="-30" max="30" style="width:62px;" />
-          <label style="font-size:12px;">الظهر</label>
-          <input id="offsetDhuhrInput" type="number" min="-30" max="30" style="width:62px;" />
-          <label style="font-size:12px;">المغرب</label>
-          <input id="offsetMaghribInput" type="number" min="-30" max="30" style="width:62px;" />
-          <label style="font-size:12px;">الإمساك قبل الصبح (د)</label>
-          <input id="offsetImsakBeforeInput" type="number" min="0" max="60" style="width:62px;" />
-          <label style="font-size:12px;">الإفطار بعد المغرب (د)</label>
-          <input id="offsetIftarAfterInput" type="number" min="0" max="60" style="width:62px;" />
-          <button type="button" class="btn btn-primary btn-xs" onclick="applyPrayerOffsetsEdit()">حفظ</button>
-          <button type="button" class="btn btn-outline btn-xs" onclick="resetPrayerOffsets()">تصفير</button>
+        <div id="prayerOffsetsEditorBox" class="hijri-quick-editor hidden prayer-offsets-compact">
+          <div class="prayer-offsets-row">
+            <label>الصبح</label>
+            <input id="offsetFajrInput" type="number" min="-30" max="30" class="offset-mini-input" />
+            <label>الظهر</label>
+            <input id="offsetDhuhrInput" type="number" min="-30" max="30" class="offset-mini-input" />
+            <label>المغرب</label>
+            <input id="offsetMaghribInput" type="number" min="-30" max="30" class="offset-mini-input" />
+          </div>
+          <div class="prayer-offsets-row">
+            <label>الإمساك</label>
+            <input id="offsetImsakBeforeInput" type="number" min="0" max="60" class="offset-mini-input" />
+            <label>الإفطار</label>
+            <input id="offsetIftarAfterInput" type="number" min="0" max="60" class="offset-mini-input" />
+            <button type="button" class="btn btn-primary btn-xs" onclick="applyPrayerOffsetsEdit()">حفظ</button>
+            <button type="button" class="btn btn-outline btn-xs" onclick="resetPrayerOffsets()">تصفير</button>
+          </div>
         </div>
         <div id="prayerOffsetsFeedback"></div>
 
@@ -1648,6 +1724,32 @@
         <div id="adminMessagesList"></div>
       </div>
 
+      <div class="card">
+        <h2 class="card-title">الإعلان للمشتركين</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px; line-height: 1.6;">اكتب الإعلان ثم انشره: يظهر أعلى شاشة المشتركين ويصلهم إشعار، ويبقى ظاهراً حتى توقفه أو تحذفه.</p>
+        <textarea id="adminAnnouncementInput" class="editable-list" style="min-height: 64px;" placeholder="مثال: ليلة الجمعة القادمة اجتماع في الحسينية..." oninput="isEditingAnnouncement = true;" onfocus="isEditingAnnouncement = true;" onblur="isEditingAnnouncement = false;"></textarea>
+        <div class="actions-row" style="margin-top: 7px;">
+          <button class="btn btn-primary btn-sm" type="button" onclick="publishAnnouncementWithPush()">نشر الإعلان وإرسال إشعار</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="saveAnnouncementWithoutPush()">حفظ بدون إشعار</button>
+          <button id="announcementStopBtn" class="btn btn-outline btn-sm" type="button" onclick="stopAnnouncement()">إيقاف الإعلان</button>
+          <button class="btn btn-danger btn-sm" type="button" onclick="askDeleteAnnouncement()">حذف الإعلان</button>
+        </div>
+        <div class="hijri-simple-bar" style="margin-top: 7px;">
+          <span>حالة الإعلان: <strong id="adminAnnouncementStatus">لا يوجد إعلان</strong></span>
+        </div>
+        <div id="announcementFeedback"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">تنبيهات الصلاة من الخادم</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px; line-height: 1.6;">يرسل الخادم إشعاراً تلقائياً لكل الأجهزة المفعّلة عند دخول وقت الصبح والظهر والمغرب (حسب مواقيت العمارة ومعايرة الأذان)، ويعمل حتى لو كان التطبيق مغلقاً.</p>
+        <div class="hijri-simple-bar">
+          <span>التنبيهات التلقائية للصلوات: <strong id="adminPrayerAutoStatus">مفعّلة</strong></span>
+          <button id="adminPrayerAutoToggleBtn" class="btn btn-gold btn-xs" type="button" onclick="togglePrayerAlertsAuto()">إيقاف</button>
+        </div>
+        <div id="prayerAutoFeedback"></div>
+      </div>
+
       <!-- إعدادات الصوت في الأسفل قبل النسخ الاحتياطي -->
       <div class="card">
         <h2 class="card-title">إعدادات الصوت</h2>
@@ -1679,14 +1781,6 @@
               <button type="button" class="btn btn-gold btn-xs" title="استماع لصوت الإمساك" aria-label="استماع لصوت الإمساك" onclick="previewSoundSlot('imsak')">🔊</button>
             </div>
           </div>
-
-          <div class="sound-slot-box">
-            <span id="slotStatus_eid">العيد: افتراضي</span>
-            <div class="actions-row" style="gap: 4px;">
-              <button type="button" class="btn btn-outline btn-xs" onclick="triggerSlotAudioUpload('eid')">رفع</button>
-              <button type="button" class="btn btn-gold btn-xs" title="استماع لصوت العيد" aria-label="استماع لصوت العيد" onclick="previewSoundSlot('eid')">🔊</button>
-            </div>
-          </div>
         </div>
 
         <input
@@ -1700,17 +1794,12 @@
       </div>
 
       <div class="card">
-        <h2 class="card-title">رمز المدير</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px; line-height: 1.6;">يمكنك تغيير رمز دخول المدير في أي وقت. احفظه في مكان آمن ولا تخبر به أحداً.</p>
-        <button class="btn btn-outline btn-sm" type="button" onclick="openAdminPasswordModal()">تغيير رمز المدير</button>
-      </div>
-
-      <div class="card">
-        <h2 class="card-title">النسخ الاحتياطي وتصدير البيانات</h2>
+        <h2 class="card-title">النسخ الاحتياطي وتصدير البيانات والرمز للإدارة</h2>
         <div class="actions-row">
           <button class="btn btn-primary btn-sm" type="button" onclick="exportNamesAndPhonesCsv()">تصدير الأسماء والأرقام (CSV)</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="exportBackupJson()">تصدير نسخة (JSON)</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="triggerImportFile()">استيراد نسخة</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="openAdminPasswordModal()">تغيير رمز المدير</button>
           <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
         </div>
         <div id="backupActionMessage"></div>
@@ -2345,6 +2434,8 @@
             eid: ""
           }
         },
+        announcement: { id: "", text: "", active: false, updatedAt: 0 },
+        prayerAlertsAuto: true,
         proxyLinks: {},
         messagesOpen: false,
         prayerOffsets: {
@@ -2479,6 +2570,14 @@
         imsakBefore: clampPositive(prayerOffsetsRaw.imsakBefore, 10),
         iftarAfter: clampPositive(prayerOffsetsRaw.iftarAfter, 0)
       };
+      const announcementRaw = parsed.announcement && typeof parsed.announcement === "object" ? parsed.announcement : {};
+      const announcement = {
+        id: String(announcementRaw.id || ""),
+        text: String(announcementRaw.text || "").slice(0, 600),
+        active: announcementRaw.active === true,
+        updatedAt: Number(announcementRaw.updatedAt) || 0
+      };
+      const prayerAlertsAuto = parsed.prayerAlertsAuto !== false;
       return {
         currentWeek,
         updatedAt,
@@ -2495,7 +2594,9 @@
         soundSettings,
         templateConfig,
         messagesOpen: parsed.messagesOpen === true,
-        messagesClearedAt: Number(parsed.messagesClearedAt) || 0
+        messagesClearedAt: Number(parsed.messagesClearedAt) || 0,
+        announcement,
+        prayerAlertsAuto
       };
     }
 
@@ -2593,6 +2694,8 @@
           prayerOffsets: state.prayerOffsets || { fajr: 0, dhuhr: 0, maghrib: 0, imsakBefore: 10, iftarAfter: 0 },
           messagesOpen: state.messagesOpen === true,
           messagesClearedAt: Number(state.messagesClearedAt) || 0,
+          announcement: state.announcement || { id: "", text: "", active: false, updatedAt: 0 },
+          prayerAlertsAuto: state.prayerAlertsAuto !== false,
           progressByWeek: state.progressByWeek || {},
           hijriCalendar: state.hijriCalendar,
           imsakiyaTable: state.imsakiyaTable,
@@ -2887,6 +2990,8 @@
           let cloudSound = currentLocal.soundSettings;
           let cloudMessagesOpen = null;
           let cloudMessagesClearedAt = 0;
+          let cloudAnnouncement = currentLocal.announcement || { id: "", text: "", active: false, updatedAt: 0 };
+          let cloudPrayerAlertsAuto = currentLocal.prayerAlertsAuto !== false;
           let templateConfig = currentLocal.templateConfig || {
             preambleLines: [...DEFAULT_PREAMBLE_LINES],
             postambleLines: [...DEFAULT_POSTAMBLE_LINES]
@@ -2924,6 +3029,15 @@
                 }
                 if (Array.isArray(meta.imsakiyaTable)) cloudImsakiya = meta.imsakiyaTable;
                 if (meta.soundSettings) cloudSound = meta.soundSettings;
+                if (meta.announcement && typeof meta.announcement === "object") {
+                  cloudAnnouncement = {
+                    id: String(meta.announcement.id || ""),
+                    text: String(meta.announcement.text || "").slice(0, 600),
+                    active: meta.announcement.active === true,
+                    updatedAt: Number(meta.announcement.updatedAt) || 0
+                  };
+                }
+                if (typeof meta.prayerAlertsAuto === "boolean") cloudPrayerAlertsAuto = meta.prayerAlertsAuto;
               }
               if (Array.isArray(meta.preambleLines)) templateConfig.preambleLines = meta.preambleLines;
               if (Array.isArray(meta.postambleLines)) templateConfig.postambleLines = meta.postambleLines;
@@ -3120,7 +3234,13 @@
             templateConfig,
             messagesOpen: (Date.now() < pendingLocalMutationUntil)
               ? currentLocal.messagesOpen === true
-              : (cloudMessagesOpen === null ? currentLocal.messagesOpen === true : cloudMessagesOpen)
+              : (cloudMessagesOpen === null ? currentLocal.messagesOpen === true : cloudMessagesOpen),
+            announcement: (Date.now() < pendingLocalMutationUntil)
+              ? (currentLocal.announcement || cloudAnnouncement)
+              : cloudAnnouncement,
+            prayerAlertsAuto: (Date.now() < pendingLocalMutationUntil)
+              ? (currentLocal.prayerAlertsAuto !== false)
+              : cloudPrayerAlertsAuto
           });
 
           this.saveLocalState(merged);
@@ -3910,15 +4030,12 @@
             ? "الإشعارات محظورة من المتصفح"
             : "الإشعارات غير مفعّلة بعد";
 
-      const subLbl = document.getElementById("subNotifStatusText");
-      const admLbl = document.getElementById("adminNotifStatusText");
-      if (subLbl) subLbl.textContent = labelText;
-      if (admLbl) admLbl.textContent = labelText;
-
-      const subBtn = document.getElementById("subNotifEnableBtn");
-      const admBtn = document.getElementById("adminNotifEnableBtn");
-      if (subBtn) subBtn.classList.toggle("hidden", isGranted);
-      if (admBtn) admBtn.classList.toggle("hidden", isGranted);
+      const hdrLbl = document.getElementById("headerNotifStatusText");
+      const hdrBtn = document.getElementById("headerNotifEnableBtn");
+      const hdrWrap = document.getElementById("headerNotifWidget");
+      if (hdrLbl) hdrLbl.textContent = labelText;
+      if (hdrBtn) hdrBtn.classList.toggle("hidden", isGranted);
+      if (hdrWrap) hdrWrap.classList.toggle("hidden", !sessionRole);
     }
 
     function shouldShowNotifSoftBanner() {
@@ -4601,7 +4718,7 @@
       const off = appState.prayerOffsets || {};
       const imsakBefore = Number.isFinite(Number(off.imsakBefore)) ? Number(off.imsakBefore) : 10;
       const iftarAfter = Number(off.iftarAfter) || 0;
-      el.textContent = `الصبح ${Number(off.fajr) || 0} | الظهر ${Number(off.dhuhr) || 0} | المغرب ${Number(off.maghrib) || 0} | الإمساك قبل الصبح ${imsakBefore}د | الإفطار بعد المغرب ${iftarAfter}د`;
+      el.textContent = `الصبح ${Number(off.fajr) || 0} | الظهر ${Number(off.dhuhr) || 0} | المغرب ${Number(off.maghrib) || 0} | الإمساك ${imsakBefore}د | الإفطار ${iftarAfter}د`;
     }
 
     async function applyPrayerOffsetsEdit() {
@@ -5087,15 +5204,17 @@
       }
 
       const roleEl = document.getElementById("headerRoleBadge");
-      if (sessionRole === "admin") {
-        roleEl.textContent = ADMIN_DISPLAY_NAME;
-      } else if (sessionRole === "subscriber" && activeSubscriberPhone) {
-        const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
-        roleEl.textContent = matches.length > 0
-          ? KhatmaDataLayer.resolveSubscriberDisplayName(matches, activeSubscriberPhone)
-          : "مشترك";
-      } else {
-        roleEl.textContent = "";
+      if (roleEl) {
+        if (sessionRole === "admin") {
+          roleEl.textContent = ADMIN_DISPLAY_NAME;
+        } else if (sessionRole === "subscriber" && activeSubscriberPhone) {
+          const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+          roleEl.textContent = matches.length > 0
+            ? KhatmaDataLayer.resolveSubscriberDisplayName(matches, activeSubscriberPhone)
+            : "مشترك";
+        } else {
+          roleEl.textContent = "";
+        }
       }
     }
 
@@ -5757,6 +5876,146 @@
         .join("");
     }
 
+    // ===== إعلان المدير للمشتركين: يظهر حتى يتم إيقافه أو حذفه =====
+    let isEditingAnnouncement = false;
+
+    function normalizeAnnouncement(raw) {
+      const a = raw && typeof raw === "object" ? raw : {};
+      return {
+        id: String(a.id || ""),
+        text: String(a.text || "").slice(0, 600),
+        active: a.active === true,
+        updatedAt: Number(a.updatedAt) || 0
+      };
+    }
+
+    function renderAnnouncementUI() {
+      const ann = normalizeAnnouncement(appState.announcement);
+      const banner = document.getElementById("subscriberAnnouncementBanner");
+      const bannerText = document.getElementById("subscriberAnnouncementText");
+      const showBanner = ann.active && ann.text.trim().length > 0 && sessionRole === "subscriber";
+      if (banner) banner.classList.toggle("hidden", !showBanner);
+      if (bannerText) bannerText.textContent = ann.text;
+
+      const input = document.getElementById("adminAnnouncementInput");
+      if (input && !isEditingAnnouncement && document.activeElement !== input) input.value = ann.text;
+
+      const status = document.getElementById("adminAnnouncementStatus");
+      if (status) {
+        status.textContent = !ann.text.trim()
+          ? "لا يوجد إعلان"
+          : (ann.active ? "الإعلان منشور وظاهر للمشتركين" : "الإعلان موقوف (غير ظاهر)");
+      }
+      const stopBtn = document.getElementById("announcementStopBtn");
+      if (stopBtn) stopBtn.disabled = !ann.active;
+    }
+
+    function setAnnouncementFeedback(htmlStr) {
+      const fb = document.getElementById("announcementFeedback");
+      if (fb) fb.innerHTML = htmlStr;
+    }
+
+    async function persistAnnouncement(next, okMsg) {
+      appState.announcement = next;
+      appState.updatedAt = Date.now();
+      markLocalMutationLock(25000);
+      KhatmaDataLayer.saveState(appState);
+      renderAnnouncementUI();
+      const ok = await KhatmaDataLayer.pushFullStateToSupabase(appState);
+      if (okMsg) {
+        setAnnouncementFeedback(ok
+          ? `<div class="alert alert-info">${okMsg}</div>`
+          : `<div class="alert alert-error">تم الحفظ محلياً وسيُزامَن تلقائياً.</div>`);
+      }
+      return ok;
+    }
+
+    async function publishAnnouncementWithPush() {
+      if (sessionRole !== "admin") return;
+      const input = document.getElementById("adminAnnouncementInput");
+      const text = String((input && input.value) || "").trim().slice(0, 600);
+      if (!text) {
+        setAnnouncementFeedback(`<div class="alert alert-error">اكتب نص الإعلان أولاً.</div>`);
+        return;
+      }
+      const ann = { id: "ann_" + Date.now(), text, active: true, updatedAt: Date.now() };
+      isEditingAnnouncement = false;
+      setAnnouncementFeedback(`<div class="alert alert-info">جاري حفظ الإعلان وإرسال الإشعار...</div>`);
+      await persistAnnouncement(ann);
+      try {
+        const shortBody = text.length > 140 ? text.slice(0, 137) + "..." : text;
+        const result = await invokeSendPushFunction({
+          title: "📢 إعلان من إدارة الختمات",
+          body: shortBody,
+          tag: "announcement_" + ann.id,
+          url: "./"
+        });
+        const sent = typeof result.sentCount === "number" ? result.sentCount : 0;
+        setAnnouncementFeedback(`<div class="alert alert-info">تم نشر الإعلان وإرسال الإشعار (${sent} جهاز).</div>`);
+      } catch (err) {
+        setAnnouncementFeedback(`<div class="alert alert-error">حُفظ الإعلان لكن تعذر إرسال الإشعار: ${escapeHtml(err.message || "خطأ في الاتصال")}</div>`);
+      }
+    }
+
+    async function saveAnnouncementWithoutPush() {
+      if (sessionRole !== "admin") return;
+      const input = document.getElementById("adminAnnouncementInput");
+      const text = String((input && input.value) || "").trim().slice(0, 600);
+      if (!text) {
+        setAnnouncementFeedback(`<div class="alert alert-error">اكتب نص الإعلان أولاً.</div>`);
+        return;
+      }
+      const prev = normalizeAnnouncement(appState.announcement);
+      const ann = { id: prev.id || ("ann_" + Date.now()), text, active: true, updatedAt: Date.now() };
+      isEditingAnnouncement = false;
+      await persistAnnouncement(ann, "تم حفظ الإعلان ونشره للمشتركين بدون إرسال إشعار.");
+    }
+
+    async function stopAnnouncement() {
+      if (sessionRole !== "admin") return;
+      const cur = normalizeAnnouncement(appState.announcement);
+      if (!cur.active) return;
+      await persistAnnouncement({ ...cur, active: false, updatedAt: Date.now() }, "تم إيقاف الإعلان — اختفى من شاشة المشتركين.");
+    }
+
+    function askDeleteAnnouncement() {
+      if (sessionRole !== "admin") return;
+      askAdminConfirm("سيتم حذف الإعلان نهائياً من شاشة المشتركين. هل أنت متأكد؟", runDeleteAnnouncement);
+    }
+
+    async function runDeleteAnnouncement() {
+      isEditingAnnouncement = false;
+      const input = document.getElementById("adminAnnouncementInput");
+      if (input) input.value = "";
+      await persistAnnouncement({ id: "", text: "", active: false, updatedAt: Date.now() }, "تم حذف الإعلان.");
+    }
+
+    // ===== تنبيهات الصلاة التلقائية من الخادم (مفتاح تشغيل/إيقاف للمدير) =====
+    function renderPrayerAutoUI() {
+      const enabled = appState.prayerAlertsAuto !== false;
+      const st = document.getElementById("adminPrayerAutoStatus");
+      const btn = document.getElementById("adminPrayerAutoToggleBtn");
+      if (st) st.textContent = enabled ? "مفعّلة" : "موقوفة";
+      if (btn) btn.textContent = enabled ? "إيقاف" : "تفعيل";
+    }
+
+    async function togglePrayerAlertsAuto() {
+      if (sessionRole !== "admin") return;
+      appState.prayerAlertsAuto = appState.prayerAlertsAuto === false;
+      appState.updatedAt = Date.now();
+      markLocalMutationLock(25000);
+      KhatmaDataLayer.saveState(appState);
+      renderPrayerAutoUI();
+      const fb = document.getElementById("prayerAutoFeedback");
+      if (fb) fb.innerHTML = `<div class="alert alert-info">جاري الحفظ...</div>`;
+      const ok = await KhatmaDataLayer.pushFullStateToSupabase(appState);
+      if (fb) {
+        fb.innerHTML = ok
+          ? `<div class="alert alert-info">${appState.prayerAlertsAuto ? "تم تفعيل تنبيهات الصلاة التلقائية." : "تم إيقاف تنبيهات الصلاة التلقائية."}</div>`
+          : `<div class="alert alert-error">تم الحفظ محلياً وسيُزامَن تلقائياً.</div>`;
+      }
+    }
+
     // ===== حذف الرسائل (إجراءات المدير) =====
     let pendingAdminConfirm = null;
 
@@ -6322,6 +6581,8 @@
       renderAmaraPrayersAndRamadanImsak();
       renderSubscriberSection();
       renderAdminSection(forceEditorSync);
+      renderAnnouncementUI();
+      renderPrayerAutoUI();
       updateNotifStatusLabels();
       updateNotifSoftBanners();
     }
