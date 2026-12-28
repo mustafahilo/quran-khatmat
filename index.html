@@ -895,14 +895,34 @@
     .sound-slot-box {
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 4px 5px;
       background-color: var(--ivory);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      font-size: 12px;
+      gap: 3px;
+      flex-wrap: nowrap;
+      min-width: 0;
+      font-size: 10.5px;
       font-weight: 700;
+    }
+
+    .sound-slot-box > span {
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .sound-slot-box .actions-row {
+      flex-wrap: nowrap;
+      gap: 2px !important;
+      flex-shrink: 0;
+    }
+
+    .sound-slot-box .btn-xs {
+      padding: 2px 4px;
+      font-size: 10.5px;
+      min-height: 26px;
+      line-height: 1;
     }
 
     .chat-thread {
@@ -1251,6 +1271,37 @@
       line-height: 1;
       font-family: inherit;
     }
+    /* أزرار الإعلان الثلاثة في سطر واحد */
+    .announcement-actions {
+      flex-wrap: nowrap !important;
+      gap: 4px !important;
+    }
+    .announcement-actions .btn {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 5px 3px;
+      font-size: 11px;
+      min-height: 34px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .announcement-actions .btn:nth-child(1) { flex-grow: 1.95; }
+    .announcement-actions .btn:nth-child(2) { flex-grow: 1.08; }
+    .announcement-actions .btn:nth-child(3) { flex-grow: 0.97; }
+
+    /* سطر الإشعارات وتنبيهات الصلاة: زرّان في سطر واحد بلا انكسار */
+    .notif-actions {
+      flex-wrap: nowrap !important;
+      gap: 4px !important;
+    }
+    .notif-actions .btn {
+      min-width: 0;
+      padding: 5px 6px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
     /* ويدجت الإشعارات في الهيدر (بدل الترحيب العلوي) */
     .header-notif-widget {
       flex-direction: row;
@@ -1585,7 +1636,7 @@
 
         <!-- معايرة مواقيت الصلاة بالدقائق (بنفس أسلوب التقويم الهجري) -->
         <div class="hijri-simple-bar" style="margin-top: 6px;">
-          <span>معايرة الأذان بالدقائق: <strong id="adminPrayerOffsetsSummary">الصبح 0 | الظهر 0 | المغرب 0</strong></span>
+          <span>معايرة الأذان بالدقائق</span>
           <button type="button" class="btn btn-gold btn-xs" onclick="togglePrayerOffsetsEditor()">عدل</button>
         </div>
 
@@ -1726,11 +1777,9 @@
 
       <div class="card">
         <h2 class="card-title">الإعلان للمشتركين</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px; line-height: 1.6;">اكتب الإعلان ثم انشره: يظهر أعلى شاشة المشتركين ويصلهم إشعار، ويبقى ظاهراً حتى توقفه أو تحذفه.</p>
-        <textarea id="adminAnnouncementInput" class="editable-list" style="min-height: 64px;" placeholder="مثال: ليلة الجمعة القادمة اجتماع في الحسينية..." oninput="isEditingAnnouncement = true;" onfocus="isEditingAnnouncement = true;" onblur="isEditingAnnouncement = false;"></textarea>
-        <div class="actions-row" style="margin-top: 7px;">
+        <textarea id="adminAnnouncementInput" class="editable-list" style="min-height: 64px;" placeholder="اكتب نص الإعلان..." oninput="isEditingAnnouncement = true;" onfocus="isEditingAnnouncement = true;" onblur="isEditingAnnouncement = false;"></textarea>
+        <div class="actions-row announcement-actions" style="margin-top: 7px;">
           <button class="btn btn-primary btn-sm" type="button" onclick="publishAnnouncementWithPush()">نشر الإعلان وإرسال إشعار</button>
-          <button class="btn btn-gold btn-sm" type="button" onclick="saveAnnouncementWithoutPush()">حفظ بدون إشعار</button>
           <button id="announcementStopBtn" class="btn btn-outline btn-sm" type="button" onclick="stopAnnouncement()">إيقاف الإعلان</button>
           <button class="btn btn-danger btn-sm" type="button" onclick="askDeleteAnnouncement()">حذف الإعلان</button>
         </div>
@@ -1738,16 +1787,6 @@
           <span>حالة الإعلان: <strong id="adminAnnouncementStatus">لا يوجد إعلان</strong></span>
         </div>
         <div id="announcementFeedback"></div>
-      </div>
-
-      <div class="card">
-        <h2 class="card-title">تنبيهات الصلاة من الخادم</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px; line-height: 1.6;">يرسل الخادم إشعاراً تلقائياً لكل الأجهزة المفعّلة عند دخول وقت الصبح والظهر والمغرب (حسب مواقيت العمارة ومعايرة الأذان)، ويعمل حتى لو كان التطبيق مغلقاً.</p>
-        <div class="hijri-simple-bar">
-          <span>التنبيهات التلقائية للصلوات: <strong id="adminPrayerAutoStatus">مفعّلة</strong></span>
-          <button id="adminPrayerAutoToggleBtn" class="btn btn-gold btn-xs" type="button" onclick="togglePrayerAlertsAuto()">إيقاف</button>
-        </div>
-        <div id="prayerAutoFeedback"></div>
       </div>
 
       <!-- إعدادات الصوت في الأسفل قبل النسخ الاحتياطي -->
@@ -1760,8 +1799,13 @@
           <button id="toggleUploadedVoicesBtn" type="button" class="btn btn-outline btn-sm" onclick="toggleUploadedVoicesMode()">
             تفعيل الأصوات المرفوعة
           </button>
+        </div>
+        <div class="actions-row notif-actions" style="margin-top: 5px;">
           <button type="button" class="btn btn-gold btn-sm" onclick="requestAppNotificationPermission()">
             تفعيل الإشعارات
+          </button>
+          <button id="adminPrayerAutoToggleBtn" type="button" class="btn btn-primary btn-sm" onclick="togglePrayerAlertsAuto()">
+            تنبيهات الصلاة: مفعّلة
           </button>
         </div>
 
@@ -5938,6 +5982,11 @@
         setAnnouncementFeedback(`<div class="alert alert-error">اكتب نص الإعلان أولاً.</div>`);
         return;
       }
+      const currentAnn = normalizeAnnouncement(appState.announcement);
+      if (currentAnn.active && currentAnn.text === text) {
+        setAnnouncementFeedback(`<div class="alert alert-info">الإعلان منشور حالياً بنفس النص — لم يُرسل إشعار جديد.</div>`);
+        return;
+      }
       const ann = { id: "ann_" + Date.now(), text, active: true, updatedAt: Date.now() };
       isEditingAnnouncement = false;
       setAnnouncementFeedback(`<div class="alert alert-info">جاري حفظ الإعلان وإرسال الإشعار...</div>`);
@@ -5955,20 +6004,6 @@
       } catch (err) {
         setAnnouncementFeedback(`<div class="alert alert-error">حُفظ الإعلان لكن تعذر إرسال الإشعار: ${escapeHtml(err.message || "خطأ في الاتصال")}</div>`);
       }
-    }
-
-    async function saveAnnouncementWithoutPush() {
-      if (sessionRole !== "admin") return;
-      const input = document.getElementById("adminAnnouncementInput");
-      const text = String((input && input.value) || "").trim().slice(0, 600);
-      if (!text) {
-        setAnnouncementFeedback(`<div class="alert alert-error">اكتب نص الإعلان أولاً.</div>`);
-        return;
-      }
-      const prev = normalizeAnnouncement(appState.announcement);
-      const ann = { id: prev.id || ("ann_" + Date.now()), text, active: true, updatedAt: Date.now() };
-      isEditingAnnouncement = false;
-      await persistAnnouncement(ann, "تم حفظ الإعلان ونشره للمشتركين بدون إرسال إشعار.");
     }
 
     async function stopAnnouncement() {
@@ -5993,10 +6028,11 @@
     // ===== تنبيهات الصلاة التلقائية من الخادم (مفتاح تشغيل/إيقاف للمدير) =====
     function renderPrayerAutoUI() {
       const enabled = appState.prayerAlertsAuto !== false;
-      const st = document.getElementById("adminPrayerAutoStatus");
       const btn = document.getElementById("adminPrayerAutoToggleBtn");
-      if (st) st.textContent = enabled ? "مفعّلة" : "موقوفة";
-      if (btn) btn.textContent = enabled ? "إيقاف" : "تفعيل";
+      if (btn) {
+        btn.textContent = enabled ? "تنبيهات الصلاة: مفعّلة" : "تنبيهات الصلاة: موقوفة";
+        btn.className = `btn btn-sm ${enabled ? "btn-primary" : "btn-outline"}`;
+      }
     }
 
     async function togglePrayerAlertsAuto() {
@@ -6006,7 +6042,7 @@
       markLocalMutationLock(25000);
       KhatmaDataLayer.saveState(appState);
       renderPrayerAutoUI();
-      const fb = document.getElementById("prayerAutoFeedback");
+      const fb = document.getElementById("soundSettingsFeedback");
       if (fb) fb.innerHTML = `<div class="alert alert-info">جاري الحفظ...</div>`;
       const ok = await KhatmaDataLayer.pushFullStateToSupabase(appState);
       if (fb) {
