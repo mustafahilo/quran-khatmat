@@ -1700,6 +1700,12 @@
       </div>
 
       <div class="card">
+        <h2 class="card-title">رمز المدير</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px; line-height: 1.6;">يمكنك تغيير رمز دخول المدير في أي وقت. احفظه في مكان آمن ولا تخبر به أحداً.</p>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openAdminPasswordModal()">تغيير رمز المدير</button>
+      </div>
+
+      <div class="card">
         <h2 class="card-title">النسخ الاحتياطي وتصدير البيانات</h2>
         <div class="actions-row">
           <button class="btn btn-primary btn-sm" type="button" onclick="exportNamesAndPhonesCsv()">تصدير الأسماء والأرقام (CSV)</button>
@@ -1744,6 +1750,23 @@
       <div style="display: flex; gap: 8px; justify-content: center;">
         <button type="button" class="btn btn-danger btn-confirm-yes" onclick="runAdminConfirm()">نعم، احذف</button>
         <button type="button" class="btn btn-outline btn-confirm-yes" onclick="closeAdminConfirm()">لا</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تغيير رمز المدير -->
+  <div id="adminPasswordModal" class="qibla-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminPasswordHeading">
+    <div class="qibla-modal-card" style="max-width: 360px;">
+      <p id="adminPasswordHeading" style="font-size: 18px; font-weight: 700; margin: 4px 0 6px; text-align: center;">تغيير رمز المدير</p>
+      <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 10px; text-align: center; line-height: 1.6;">اكتب الرمز الجديد في الخانتين. استخدمه في الدخول القادم بدلاً من الرمز الحالي.</p>
+      <input id="adminNewCodeInput" type="password" inputmode="text" autocomplete="new-password" placeholder="الرمز الجديد"
+             style="width:100%; box-sizing:border-box; padding:12px 14px; font-size:16px; font-family:inherit; border:1px solid #c9d4cf; border-radius:12px; margin-bottom:8px; text-align:center;" />
+      <input id="adminNewCodeConfirmInput" type="password" inputmode="text" autocomplete="new-password" placeholder="أعد كتابة الرمز الجديد"
+             style="width:100%; box-sizing:border-box; padding:12px 14px; font-size:16px; font-family:inherit; border:1px solid #c9d4cf; border-radius:12px; margin-bottom:8px; text-align:center;" />
+      <div id="adminPasswordFeedback"></div>
+      <div style="display: flex; gap: 8px; justify-content: center; margin-top: 6px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitAdminPasswordChange()">حفظ الرمز الجديد</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeAdminPasswordModal()">إلغاء</button>
       </div>
     </div>
   </div>
@@ -4947,6 +4970,78 @@
       }
 
       msgBox.innerHTML = `<div class="alert alert-error">المدخل غير مطابق لبيانات الدخول.</div>`;
+    }
+
+    // ===== تغيير رمز المدير (يتحدث في خادم Supabase Auth عبر PUT /auth/v1/user) =====
+    function openAdminPasswordModal() {
+      if (sessionRole !== "admin") return;
+      const modal = document.getElementById("adminPasswordModal");
+      const f1 = document.getElementById("adminNewCodeInput");
+      const f2 = document.getElementById("adminNewCodeConfirmInput");
+      const fb = document.getElementById("adminPasswordFeedback");
+      if (fb) fb.innerHTML = "";
+      if (f1) f1.value = "";
+      if (f2) f2.value = "";
+      if (modal) modal.classList.remove("hidden");
+      if (f1) { try { f1.focus(); } catch (e) {} }
+    }
+
+    function closeAdminPasswordModal() {
+      const modal = document.getElementById("adminPasswordModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    async function submitAdminPasswordChange() {
+      if (sessionRole !== "admin") return;
+      const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const f1 = document.getElementById("adminNewCodeInput");
+      const f2 = document.getElementById("adminNewCodeConfirmInput");
+      const fb = document.getElementById("adminPasswordFeedback");
+      if (!f1 || !f2 || !fb) return;
+      const newCode = String(f1.value || "").trim();
+      const confirmCode = String(f2.value || "").trim();
+      fb.innerHTML = "";
+
+      if (newCode.length < 8) {
+        fb.innerHTML = `<div class="alert alert-error">الرمز الجديد قصير جداً. اجعله 8 خانات على الأقل (الأفضل 12 خانة أو أكثر مع أرقام وحروف ورموز).</div>`;
+        return;
+      }
+      if (newCode !== confirmCode) {
+        fb.innerHTML = `<div class="alert alert-error">الرمزان غير متطابقين. أعد كتابة الرمز الجديد في الخانتين.</div>`;
+        return;
+      }
+
+      const token = await ensureAdminAccessToken();
+      if (!token) {
+        fb.innerHTML = `<div class="alert alert-error">انتهت جلسة المدير. سجّل الخروج ثم ادخل برمزك الحالي من جديد.</div>`;
+        return;
+      }
+
+      fb.innerHTML = `<div class="alert alert-info">جاري حفظ الرمز الجديد...</div>`;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+          method: "PUT",
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ password: newCode })
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => null);
+          const msg = (errData && (errData.msg || errData.error_description || errData.message)) || ("HTTP " + res.status);
+          fb.innerHTML = `<div class="alert alert-error">لم يُحفظ الرمز: ${esc(msg)}</div>`;
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (data && data.access_token) saveAdminSession(data);
+        f1.value = "";
+        f2.value = "";
+        fb.innerHTML = `<div class="alert alert-success">تم تغيير رمز المدير بنجاح ✅ استخدم الرمز الجديد في الدخول القادم.</div>`;
+      } catch (e) {
+        fb.innerHTML = `<div class="alert alert-error">تعذر الاتصال بالإنترنت لحفظ الرمز الجديد. حاول مجدداً.</div>`;
+      }
     }
 
     function logoutCurrentSession() {
