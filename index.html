@@ -2984,12 +2984,58 @@
 
       async syncSubscriberConfirmationToSupabase(state, weekNumber, members) {
         if (!Array.isArray(members) || members.length === 0) return false;
-        const results = await Promise.all(
-          members.map((member) =>
-            this.syncProgressToSupabase(state, weekNumber, member)
-          )
-        );
-        return results.every(Boolean);
+
+        if (!state.pendingProgressIds) state.pendingProgressIds = {};
+        const partRows = members.map((member) => {
+          const pendingKey = `${weekNumber}_${member.id}`;
+          const prog = this.getMemberProgress(state, weekNumber, member.id);
+          state.pendingProgressIds[pendingKey] = {
+            acknowledged: prog.acknowledged,
+            completed: prog.completed,
+            ts: Date.now()
+          };
+          return {
+            id: `part_w${weekNumber}_k${member.khatmaId}_s${member.slotNumber}`,
+            khatma_id: `khatma-${member.khatmaId}`,
+            part_number: this.calculateJuzForWeek(member.baseJuz, weekNumber),
+            subscriber_phone: this.normalizePhone(member.phone),
+            subscriber_name: member.name,
+            notified_status: "تمت القراءة",
+            read_status: "تمت القراءة"
+          };
+        });
+        this.saveLocalState(state);
+        setSyncBadge("syncing", "مزامنة...");
+
+        const metaJson = this.buildSharedMetaPayload(state);
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            await Promise.all([
+              SupabaseClient.upsert("khatma_parts", partRows, "id"),
+              SupabaseClient.patch(
+                "khatmat",
+                "id=eq.khatma-1",
+                { week_label: metaJson }
+              )
+            ]);
+
+            members.forEach((member) => {
+              delete state.pendingProgressIds[`${weekNumber}_${member.id}`];
+            });
+            this.saveLocalState(state);
+            setSyncBadge("online", "متصل · SB");
+            return true;
+          } catch (err) {
+            if (attempt < 3) {
+              await new Promise((resolve) => setTimeout(resolve, attempt * 700));
+              continue;
+            }
+            console.error(err);
+            this.saveLocalState(state);
+            setSyncBadge("offline", "محلي · SB");
+          }
+        }
+        return false;
       },
 
       async flushPendingProgress(state) {
