@@ -69,7 +69,7 @@
     .app-container {
       max-width: 820px;
       margin: 0 auto;
-      padding: 7px 8px 72px;
+      padding: 7px 8px 88px;
     }
 
     /* الترويسة المضغوطة */
@@ -1221,6 +1221,30 @@
       color: var(--green-dark);
     }
 
+    .install-app-button {
+      position: fixed;
+      z-index: 1000;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(520px, calc(100% - 20px));
+      min-height: 58px;
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--green-dark);
+      color: var(--white);
+      box-shadow: 0 6px 20px rgba(27, 67, 50, 0.38);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -1903,6 +1927,11 @@
       </div>
     </div>
   </div>
+
+  <button id="installAppButton" class="install-app-button hidden" type="button">
+    <span aria-hidden="true" style="font-size:22px; line-height:1;">&#11015;</span>
+    تثبيت تطبيق الختمات
+  </button>
 
   <!-- نافذة بوصلة القبلة -->
   <div id="qiblaCompassModal" class="qibla-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qiblaModalHeading">
@@ -3398,7 +3427,7 @@
         };
       },
 
-      updateMemberStatus(state, weekNumber, memberId, mode) {
+      updateMemberStatus(state, weekNumber, memberId, mode, syncImmediately = true) {
         const wk = String(weekNumber);
         if (!state.progressByWeek[wk]) {
           state.progressByWeek[wk] = {};
@@ -3414,9 +3443,10 @@
 
         this.saveState(state);
         const memberObj = state.members.find((m) => m.id === memberId);
-        if (memberObj) {
-          this.syncProgressToSupabase(state, weekNumber, memberObj);
+        if (memberObj && syncImmediately) {
+          return this.syncProgressToSupabase(state, weekNumber, memberObj);
         }
+        return true;
       },
 
       addMessage(state, payload) {
@@ -5289,16 +5319,50 @@
       confirmAllSubscriberAssignments("completed");
     }
 
-    function confirmAllSubscriberAssignments(mode) {
+    async function confirmAllSubscriberAssignments(mode) {
       if (!activeSubscriberPhone) return;
       const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      if (matches.length === 0) return;
+
+      const confirmBtn = document.getElementById("btnConfirmAll");
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "جاري الحفظ والمزامنة...";
+      }
+
+      markLocalMutationLock(30000);
+
       // زر واحد: تأكيد التبليغ وقراءة الأجزاء معاً
       matches.forEach((m) => {
         const currentProg = KhatmaDataLayer.getMemberProgress(appState, appState.currentWeek, m.id);
         if (!currentProg.completed && !currentProg.acknowledged) {
-          KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, m.id, "completed");
+          KhatmaDataLayer.updateMemberStatus(appState, appState.currentWeek, m.id, "completed", false);
         }
       });
+
+      appState.updatedAt = Date.now();
+      KhatmaDataLayer.saveState(appState);
+      const synced = await KhatmaDataLayer.pushFullStateToSupabase(appState);
+
+      if (!synced) {
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "إعادة محاولة الحفظ";
+        }
+        const banner = document.getElementById("topConfirmationBanner");
+        if (banner) {
+          banner.textContent = "تعذر الحفظ الآن. تم حفظ الطلب محليًا؛ اضغط الزر لإعادة المحاولة.";
+          banner.classList.remove("hidden");
+        }
+        return;
+      }
+
+      const banner = document.getElementById("topConfirmationBanner");
+      if (banner && areAllSubscriberAssignmentsDone()) {
+        banner.textContent = "تقبل الله أعمالكم";
+        banner.classList.remove("hidden");
+      }
+      renderSubscriberSection();
       sendBrowserNotification(
         "الختمات القرآنية المباركة",
         "تقبل الله أعمالكم — تم تسجيل التبليغ وقراءة الأجزاء المكلف بها لهذا الأسبوع",
@@ -5306,12 +5370,6 @@
         { kind: "khatma_completed" }
       );
 
-      renderSubscriberSection();
-      const banner = document.getElementById("topConfirmationBanner");
-      if (banner && areAllSubscriberAssignmentsDone()) {
-        banner.textContent = "تقبل الله أعمالكم";
-        banner.classList.remove("hidden");
-      }
       if (sessionRole === "admin") {
         renderStatusBoardsAndReport();
         if (!isEditingPhoneInput) renderAdminMembersList();
@@ -6657,6 +6715,48 @@
         }).catch(() => {});
       });
     }
+
+    const installAppButton = document.getElementById("installAppButton");
+    const installedAppStorageKey = "khatmatPwaInstalled";
+    let deferredInstallPrompt = null;
+    const isAppInstalled = () =>
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true ||
+      localStorage.getItem(installedAppStorageKey) === "true";
+
+    if (!isAppInstalled()) installAppButton.classList.remove("hidden");
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      localStorage.removeItem(installedAppStorageKey);
+      installAppButton.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      localStorage.setItem(installedAppStorageKey, "true");
+      deferredInstallPrompt = null;
+      installAppButton.classList.add("hidden");
+    });
+
+    installAppButton.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) {
+        const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent);
+        alert(isAppleMobile
+          ? "لإضافة التطبيق، اضغط زر المشاركة في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية»."
+          : "إذا لم تظهر نافذة التثبيت، افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+        return;
+      }
+
+      const installPrompt = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      await installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === "accepted") {
+        localStorage.setItem(installedAppStorageKey, "true");
+        installAppButton.classList.add("hidden");
+      }
+    });
   </script>
 </body>
 </html>
