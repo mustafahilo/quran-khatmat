@@ -6849,6 +6849,7 @@
 
     async function refreshSyncNow() {
       if (isSyncLocked) return;
+      appState = await KhatmaDataLayer.reconcileProgressFromParts(appState);
       const synced = await KhatmaDataLayer.pullStateFromSupabase(appState);
       appState = await KhatmaDataLayer.reconcileProgressFromParts(synced);
       renderAll(false);
