@@ -3012,34 +3012,6 @@
           try {
             await SupabaseClient.upsert("khatma_parts", partRows, "id");
 
-            await Promise.allSettled(
-              partRows.map((row) =>
-                SupabaseClient.patch(
-                  "khatma_parts",
-                  `id=eq.${encodeURIComponent(row.id)}`,
-                  {
-                    notified_status: "تمت القراءة",
-                    read_status: "تمت القراءة"
-                  }
-                )
-              )
-            );
-
-            const verifiedParts = await SupabaseClient.select(
-              "khatma_parts",
-              `select=*&id=in.(${partRows.map((row) => encodeURIComponent(row.id)).join(",")})`
-            );
-            const verifiedIds = new Set(
-              (Array.from(verifiedParts || [])).filter((row) =>
-                row.read_status === "تمت القراءة" ||
-                row.notified_status === "تمت القراءة"
-              ).map((row) => row.id)
-            );
-            const allVerified = partRows.every((row) => verifiedIds.has(row.id));
-            if (!allVerified) {
-              throw new Error("Progress rows were not verified after upsert");
-            }
-
             // نجاح حفظ أجزاء القراءة هو معيار نجاح التبليغ؛ تحديث الملخص
             // الإضافي لا يمنع إخفاء الحالة المحلية عند نجاح الحفظ الأساسي.
             SupabaseClient.patch(
@@ -3129,6 +3101,7 @@
 
           const wk = String(state.currentWeek);
           if (!state.progressByWeek[wk]) state.progressByWeek[wk] = {};
+          const repairTasks = [];
 
           dbParts.forEach((part) => {
             const idMatch = String(part.id || "").match(/^part_w(-?\d+)_k(\d+)_s(\d+)$/);
@@ -3154,10 +3127,16 @@
                 acknowledged: dbAcknowledged,
                 completed: dbCompleted
               };
+            } else {
+              const localStatus = state.progressByWeek[wk][member.id];
+              if (localStatus && (localStatus.completed || localStatus.acknowledged)) {
+                repairTasks.push(this.syncProgressToSupabase(state, Number(wk), member));
+              }
             }
           });
 
           this.saveLocalState(state);
+          if (repairTasks.length > 0) await Promise.allSettled(repairTasks);
           setSyncBadge("online", "متصل · SB");
           return state;
         } catch (err) {
