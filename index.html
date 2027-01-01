@@ -3111,13 +3111,37 @@
           const dbParts = tableResults[2].status === "fulfilled" ? tableResults[2].value : [];
           const dbMessages = tableResults[3].status === "fulfilled" ? tableResults[3].value : [];
 
-          if (tableResults[0].status === "rejected" || tableResults[2].status === "rejected") {
-            throw tableResults[0].status === "rejected"
-              ? tableResults[0].reason
-              : tableResults[2].reason;
-          }
-
           if (!Array.isArray(dbKhatmat) || dbKhatmat.length === 0) {
+            if (tableResults[2].status === "fulfilled") {
+              const fallbackState = normalizeLoadedState({
+                ...currentLocal,
+                progressByWeek: mergeProgressRecords(currentLocal.progressByWeek || {}, {})
+              });
+
+              dbParts.forEach((part) => {
+                const idMatch = String(part.id || "").match(/^part_w(-?\d+)_k(\d+)_s(\d+)$/);
+                if (!idMatch) return;
+                const wk = idMatch[1];
+                const kId = Number(idMatch[2]);
+                const slotNum = Number(idMatch[3]);
+                const member = fallbackState.members.find(
+                  (m) => Number(m.khatmaId) === kId && Number(m.slotNumber) === slotNum
+                );
+                if (!member) return;
+                if (!fallbackState.progressByWeek[wk]) fallbackState.progressByWeek[wk] = {};
+                const dbCompleted = part.read_status === "تمت القراءة" || part.notified_status === "تمت القراءة";
+                const dbAcknowledged = dbCompleted || part.notified_status === "علم بالتبليغ" || part.notified_status === "تم التبليغ";
+                fallbackState.progressByWeek[wk][member.id] = {
+                  acknowledged: dbAcknowledged,
+                  completed: dbCompleted
+                };
+              });
+
+              this.saveLocalState(fallbackState);
+              setSyncBadge("online", "متصل · SB");
+              return fallbackState;
+            }
+
             await this.pushFullStateToSupabase(currentLocal);
             return currentLocal;
           }
