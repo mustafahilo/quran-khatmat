@@ -3316,7 +3316,7 @@
           Object.entries(mergedProgress).forEach(([wk, weekMap]) => {
             Object.entries(weekMap || {}).forEach(([memberId, status]) => {
               const dbStatus = dbProgressStatusByMember.get(`${wk}_${memberId}`);
-              if (dbStatus) {
+              if (dbStatus && (dbStatus.acknowledged || dbStatus.completed)) {
                 weekMap[memberId] = {
                   acknowledged: dbStatus.acknowledged,
                   completed: dbStatus.completed
