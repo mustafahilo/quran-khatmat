@@ -3720,8 +3720,8 @@
         return `${date.getUTCDate()}/${date.getUTCMonth() + 1}/${date.getUTCFullYear()}`;
       },
 
-      getThursdayDateLabel(weekNumber) {
-        return `يوم الخميس ${this.getDateOnlyLabel(weekNumber)}`;
+           getThursdayDateLabel(weekNumber) {
+        return `ختمة يوم الخميس ${this.getDateOnlyLabel(weekNumber)}`;
       },
 
       buildWhatsappDigest(state) {
@@ -3741,6 +3741,7 @@
             }
           }
         } else {
+
           lines.push(dateHeader);
         }
         lines.push("");
@@ -5468,28 +5469,32 @@
     }
 
     function renderHeaderDateAndRole() {
-      document.getElementById("headerDateOnly").textContent = KhatmaDataLayer.getDateOnlyLabel(appState.currentWeek);
-      const h = getEffectiveHijriDate(new Date());
-      const hijriEl = document.getElementById("headerHijriDate");
-      if (hijriEl) {
-        const mName = HIJRI_MONTHS[Number(h.month)] || "";
-        hijriEl.textContent = `${h.day} ${mName} ${h.year} هـ`;
-      }
+  const now = new Date();
+  const gregorianNumeric = `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
+  document.getElementById("headerDateOnly").textContent = gregorianNumeric;
 
-      const roleEl = document.getElementById("headerRoleBadge");
-      if (roleEl) {
-        if (sessionRole === "admin") {
-          roleEl.textContent = ADMIN_DISPLAY_NAME;
-        } else if (sessionRole === "subscriber" && activeSubscriberPhone) {
-          const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
-          roleEl.textContent = matches.length > 0
-            ? KhatmaDataLayer.resolveSubscriberDisplayName(matches, activeSubscriberPhone)
-            : "مشترك";
-        } else {
-          roleEl.textContent = "";
-        }
-      }
+  const h = getEffectiveHijriDate(now);
+  const hijriEl = document.getElementById("headerHijriDate");
+  if (hijriEl) {
+    const mName = HIJRI_MONTHS[Number(h.month)] || "";
+    hijriEl.textContent = `${h.day} ${mName} ${h.year} هـ`;
+  }
+
+  const roleEl = document.getElementById("headerRoleBadge");
+  if (roleEl) {
+    if (sessionRole === "admin") {
+      roleEl.textContent = ADMIN_DISPLAY_NAME;
+    } else if (sessionRole === "subscriber" && activeSubscriberPhone) {
+      const matches = KhatmaDataLayer.findMembersByPhone(appState, activeSubscriberPhone);
+      roleEl.textContent = matches.length > 0
+        ? KhatmaDataLayer.resolveSubscriberDisplayName(matches, activeSubscriberPhone)
+        : "مشترك";
+    } else {
+      roleEl.textContent = "";
     }
+  }
+}
+
 
     function areAllSubscriberAssignmentsDone() {
       if (!activeSubscriberPhone) return false;
