@@ -2982,6 +2982,16 @@
         }
       },
 
+      async syncSubscriberConfirmationToSupabase(state, weekNumber, members) {
+        if (!Array.isArray(members) || members.length === 0) return false;
+        const results = await Promise.all(
+          members.map((member) =>
+            this.syncProgressToSupabase(state, weekNumber, member)
+          )
+        );
+        return results.every(Boolean);
+      },
+
       async flushPendingProgress(state) {
         const pending = state.pendingProgressIds || {};
         const keys = Object.keys(pending);
@@ -3193,6 +3203,7 @@
           applyCustomPhonesToMembers(members, mergedCustomPhones);
 
           let mergedProgress = mergeProgressRecords(currentLocal.progressByWeek || {}, cloudProgress);
+          const dbProgressStatusByMember = new Map();
 
           if (Array.isArray(dbParts)) {
             dbParts.forEach((part) => {
@@ -3214,6 +3225,10 @@
               if (!mergedProgress[wk]) mergedProgress[wk] = {};
               const dbCompleted = part.read_status === "تمت القراءة" || part.notified_status === "تمت القراءة";
               const dbAcknowledged = dbCompleted || part.notified_status === "علم بالتبليغ" || part.notified_status === "تم التبليغ";
+              dbProgressStatusByMember.set(`${wk}_${member.id}`, {
+                acknowledged: dbAcknowledged,
+                completed: dbCompleted
+              });
               const prev = mergedProgress[wk][member.id] || { acknowledged: false, completed: false };
 
               mergedProgress[wk][member.id] = {
@@ -3315,6 +3330,21 @@
               ? (currentLocal.prayerAlertsAuto !== false)
               : cloudPrayerAlertsAuto
           });
+
+          const repairTasks = [];
+          Object.entries(merged.progressByWeek || {}).forEach(([wk, weekMap]) => {
+            Object.entries(weekMap || {}).forEach(([memberId, status]) => {
+              if (!status || (!status.completed && !status.acknowledged)) return;
+              const member = merged.members.find((m) => m.id === memberId);
+              if (!member) return;
+              const dbStatus = dbProgressStatusByMember.get(`${wk}_${memberId}`);
+              if (dbStatus && (dbStatus.completed || dbStatus.acknowledged)) return;
+              repairTasks.push(this.syncProgressToSupabase(merged, Number(wk), member));
+            });
+          });
+          if (repairTasks.length > 0) {
+            await Promise.all(repairTasks);
+          }
 
           this.saveLocalState(merged);
           setSyncBadge("online", "متصل · SB");
@@ -5342,7 +5372,11 @@
 
       appState.updatedAt = Date.now();
       KhatmaDataLayer.saveState(appState);
-      const synced = await KhatmaDataLayer.pushFullStateToSupabase(appState);
+      const synced = await KhatmaDataLayer.syncSubscriberConfirmationToSupabase(
+        appState,
+        appState.currentWeek,
+        matches
+      );
 
       if (!synced) {
         if (confirmBtn) {
@@ -6698,7 +6732,7 @@
       if (document.visibilityState === "visible" && !isSyncLocked && !hasAnyAdminEditInProgress() && Date.now() >= pendingLocalMutationUntil) {
         refreshSyncNow();
       }
-    }, 15000);
+    }, 5000);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && !isSyncLocked && !hasAnyAdminEditInProgress() && Date.now() >= pendingLocalMutationUntil) {
