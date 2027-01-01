@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="الختمات المباركة" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
@@ -3217,12 +3218,11 @@
         }
       },
 
-      async pullStateFromSupabase(currentLocal) {
-        if (isSyncLocked) return currentLocal;
+           async pullStateFromSupabase(currentLocal) {
+        if (isSyncLocked || this._isPullingState) return currentLocal;
+        this._isPullingState = true;
         setSyncBadge("syncing", "مزامنة...");
         try {
-          await this.flushPendingProgress(currentLocal);
-
           const tableResults = await Promise.allSettled([
             SupabaseClient.select("khatmat", "select=*&order=sort_order.asc"),
             SupabaseClient.select("subscribers", "select=*"),
@@ -3363,7 +3363,6 @@
           let members;
           if (cloudMembers) {
             members = cloudMembers.map((m) => ({ ...m }));
-            // Preserve genuinely new local members only if a matching cloud member does not exist.
             (currentLocal.members || []).forEach((lm) => {
               const idx = members.findIndex(
                 (cm) => cm.id === lm.id || (Number(cm.khatmaId) === Number(lm.khatmaId) && Number(cm.slotNumber) === Number(lm.slotNumber))
@@ -3434,8 +3433,6 @@
             });
           }
 
-          // Supabase progress rows are the final authority for the visible status.
-          // This rebuild avoids stale local/summary state taking precedence across devices.
           Object.entries(mergedProgress).forEach(([wk, weekMap]) => {
             Object.entries(weekMap || {}).forEach(([memberId, status]) => {
               const dbStatus = dbProgressStatusByMember.get(`${wk}_${memberId}`);
@@ -3541,7 +3538,7 @@
               : cloudPrayerAlertsAuto
           });
 
-          const repairTasks = [];
+          const repairQueue = [];
           Object.entries(merged.progressByWeek || {}).forEach(([wk, weekMap]) => {
             Object.entries(weekMap || {}).forEach(([memberId, status]) => {
               if (!status || (!status.completed && !status.acknowledged)) return;
@@ -3549,11 +3546,16 @@
               if (!member) return;
               const dbStatus = dbProgressStatusByMember.get(`${wk}_${memberId}`);
               if (dbStatus && (dbStatus.completed || dbStatus.acknowledged)) return;
-              repairTasks.push(this.syncProgressToSupabase(merged, Number(wk), member));
+              repairQueue.push({ wk: Number(wk), member });
             });
           });
-          if (repairTasks.length > 0) {
-            await Promise.all(repairTasks);
+
+          // تنفيذ الإصلاح على دفعات صغيرة لتفادي إغلاق اتصال HTTP/2
+          for (let i = 0; i < repairQueue.length; i += 2) {
+            const batch = repairQueue.slice(i, i + 2);
+            await Promise.allSettled(
+              batch.map((item) => this.syncProgressToSupabase(merged, item.wk, item.member))
+            );
           }
 
           this.saveLocalState(merged);
@@ -3563,38 +3565,11 @@
           console.error(err);
           setSyncBadge("offline", "محلي · SB");
           return currentLocal;
+        } finally {
+          this._isPullingState = false;
         }
       },
 
-      calculateJuzForWeek(baseJuz, weekNumber) {
-        const normalizedBase = (((Number(baseJuz) - 1) % TOTAL_SLOTS) + TOTAL_SLOTS) % TOTAL_SLOTS;
-        const rotated = (((normalizedBase + Number(weekNumber)) % TOTAL_SLOTS) + TOTAL_SLOTS) % TOTAL_SLOTS;
-        return rotated + 1;
-      },
-
-      normalizePhone(phone) {
-        return String(phone || "").replace(/\s+/g, "").trim();
-      },
-
-      findMembersByPhone(state, phoneInput) {
-        const clean = this.normalizePhone(phoneInput);
-        if (!clean) return [];
-        const proxyLinks = (state && state.proxyLinks) || {};
-        const delegateNames = new Set();
-        const delegatedMemberIds = new Set();
-
-        Object.entries(proxyLinks).forEach(([k, v]) => {
-          if (v && typeof v === "object" && v.deceased !== false) {
-            const dPhone = this.normalizePhone(v.delegatePhone);
-            if (dPhone && dPhone === clean) {
-              if (k.startsWith("name:")) {
-                delegateNames.add(k.slice(5));
-              } else {
-                delegatedMemberIds.add(k);
-              }
-            }
-          }
-        });
 
         const matches = state.members.filter((m) => {
           if (this.normalizePhone(m.phone) === clean) return true;
@@ -6930,7 +6905,7 @@
       updateNotifSoftBanners();
     }
 
-           async function refreshSyncNow() {
+         async function refreshSyncNow() {
       if (isSyncLocked) return;
       if (sessionRole === "admin" && hasAnyAdminEditInProgress()) return;
 
@@ -6939,14 +6914,10 @@
         if (pulled && typeof pulled === "object") {
           appState = pulled;
           renderAll(false);
-          return;
         }
       } catch (err) {
         console.error(err);
       }
-
-      appState = await KhatmaDataLayer.reconcileProgressFromParts(appState);
-      renderAll(false);
     }
 
     initAudioListeners();
@@ -6985,40 +6956,43 @@
       window.navigator.standalone === true ||
       localStorage.getItem(installedAppStorageKey) === "true";
 
-    if (!isAppInstalled()) installAppButton.classList.remove("hidden");
+    if (!isAppInstalled() && installAppButton) installAppButton.classList.remove("hidden");
 
     window.addEventListener("beforeinstallprompt", (event) => {
       event.preventDefault();
       deferredInstallPrompt = event;
       localStorage.removeItem(installedAppStorageKey);
-      installAppButton.classList.remove("hidden");
+      if (installAppButton) installAppButton.classList.remove("hidden");
     });
 
     window.addEventListener("appinstalled", () => {
       localStorage.setItem(installedAppStorageKey, "true");
       deferredInstallPrompt = null;
-      installAppButton.classList.add("hidden");
+      if (installAppButton) installAppButton.classList.add("hidden");
     });
 
-    installAppButton.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) {
-        const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent);
-        alert(isAppleMobile
-          ? "لإضافة التطبيق، اضغط زر المشاركة في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية»."
-          : "إذا لم تظهر نافذة التثبيت، افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
-        return;
-      }
+    if (installAppButton) {
+      installAppButton.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) {
+          const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent);
+          alert(isAppleMobile
+            ? "لإضافة التطبيق، اضغط زر المشاركة في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية»."
+            : "إذا لم تظهر نافذة التثبيت، افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+          return;
+        }
 
-      const installPrompt = deferredInstallPrompt;
-      deferredInstallPrompt = null;
-      await installPrompt.prompt();
-      const { outcome } = await installPrompt.userChoice;
-      if (outcome === "accepted") {
-        localStorage.setItem(installedAppStorageKey, "true");
-        installAppButton.classList.add("hidden");
-      }
-    });
+        const installPrompt = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        await installPrompt.prompt();
+        const { outcome } = await installPrompt.userChoice;
+        if (outcome === "accepted") {
+          localStorage.setItem(installedAppStorageKey, "true");
+          installAppButton.classList.add("hidden");
+        }
+      });
+    }
   </script>
 </body>
 </html>
+
 
