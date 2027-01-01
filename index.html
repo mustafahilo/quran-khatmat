@@ -3094,6 +3094,51 @@
         }
       },
 
+      async reconcileProgressFromParts(state) {
+        try {
+          const dbParts = await SupabaseClient.select("khatma_parts", "select=*");
+          if (!Array.isArray(dbParts)) return state;
+
+          const wk = String(state.currentWeek);
+          if (!state.progressByWeek[wk]) state.progressByWeek[wk] = {};
+
+          dbParts.forEach((part) => {
+            const idMatch = String(part.id || "").match(/^part_w(-?\d+)_k(\d+)_s(\d+)$/);
+            if (!idMatch || String(idMatch[1]) !== wk) return;
+
+            const kId = Number(idMatch[2]);
+            const slotNum = Number(idMatch[3]);
+            const member = state.members.find(
+              (m) => Number(m.khatmaId) === kId && Number(m.slotNumber) === slotNum
+            );
+            if (!member) return;
+
+            const dbCompleted =
+              part.read_status === "تمت القراءة" ||
+              part.notified_status === "تمت القراءة";
+            const dbAcknowledged =
+              dbCompleted ||
+              part.notified_status === "علم بالتبليغ" ||
+              part.notified_status === "تم التبليغ";
+
+            if (dbCompleted || dbAcknowledged) {
+              state.progressByWeek[wk][member.id] = {
+                acknowledged: dbAcknowledged,
+                completed: dbCompleted
+              };
+            }
+          });
+
+          this.saveLocalState(state);
+          setSyncBadge("online", "متصل · SB");
+          return state;
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("offline", "محلي · SB");
+          return state;
+        }
+      },
+
       async pullStateFromSupabase(currentLocal) {
         if (isSyncLocked) return currentLocal;
         setSyncBadge("syncing", "مزامنة...");
@@ -6805,7 +6850,7 @@
     async function refreshSyncNow() {
       if (isSyncLocked) return;
       const synced = await KhatmaDataLayer.pullStateFromSupabase(appState);
-      appState = synced;
+      appState = await KhatmaDataLayer.reconcileProgressFromParts(synced);
       renderAll(false);
     }
 
