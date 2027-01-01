@@ -3223,6 +3223,7 @@
         this._isPullingState = true;
         setSyncBadge("syncing", "مزامنة...");
         try {
+          const normPhone = (p) => String(p || "").replace(/\s+/g, "").trim();
           const tableResults = await Promise.allSettled([
             SupabaseClient.select("khatmat", "select=*&order=sort_order.asc"),
             SupabaseClient.select("subscribers", "select=*"),
@@ -3457,19 +3458,20 @@
               const rowTs = row.created_at ? new Date(row.created_at).getTime() : 0;
               const msgObj = (parsedPayload && typeof parsedPayload === "object" && parsedPayload.text)
                 ? {
-                    id: parsedPayload.msgId || row.id,
+                                       id: parsedPayload.msgId || row.id,
                     dbId: row.id || "",
                     weekNumber: Number.isInteger(parsedPayload.weekNumber) ? parsedPayload.weekNumber : currentWeek,
                     senderType: parsedPayload.senderType || "subscriber",
                     senderName: parsedPayload.senderName || row.sender_name || "مشترك",
                     targetName: parsedPayload.targetName || row.recipient_name || "",
-                    senderPhone: this.normalizePhone(row.recipient_phone),
+                    senderPhone: normPhone(row.recipient_phone),
                     text: parsedPayload.text,
                     replyText: parsedPayload.replyText || "",
                     createdAt: parsedPayload.createdAtLabel || new Date(row.created_at || Date.now()).toLocaleString("ar-IQ"),
                     timestamp: Number(parsedPayload.timestamp) || rowTs || Date.now()
                   }
-                : row.message_text
+
+                                : row.message_text
                   ? {
                       id: row.id,
                       dbId: row.id || "",
@@ -3477,7 +3479,7 @@
                       senderType: row.sender_name === "الإدارة" || row.sender_name === ADMIN_DISPLAY_NAME ? "admin" : "subscriber",
                       senderName: row.sender_name || "مشترك",
                       targetName: row.recipient_name || "",
-                      senderPhone: this.normalizePhone(row.recipient_phone),
+                      senderPhone: (typeof normPhone === "function" ? normPhone(row.recipient_phone) : String(row.recipient_phone || "").replace(/\s+/g, "").trim()),
                       text: row.message_text,
                       replyText: "",
                       createdAt: new Date(row.created_at || Date.now()).toLocaleString("ar-IQ"),
