@@ -35,6 +35,8 @@
       --danger-soft: #fdf2f4;
       --success: #1f5e3b;
       --radius: 13px;
+      --header-date-size: 13.5px;
+      --header-date-weight: 700;
     }
 
     * {
@@ -224,21 +226,22 @@
     .header-dates-col {
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
+      align-items: flex-start;
       text-align: left;
+      margin-inline-start: auto;
       gap: 1px;
     }
 
     .header-gregorian-date {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      line-height: 1.2;
+      font-size: var(--header-date-size);
+      font-weight: var(--header-date-weight);
+      color: var(--green-dark);
+      line-height: 1.25;
     }
 
     .header-hijri-date {
-      font-size: 13.5px;
-      font-weight: 700;
+      font-size: var(--header-date-size);
+      font-weight: var(--header-date-weight);
       color: var(--green-dark);
       line-height: 1.25;
     }
@@ -1435,10 +1438,10 @@
           <button id="headerNotifEnableBtn" type="button" class="btn btn-gold btn-xs" onclick="requestAppNotificationPermission()">
             تفعيل الإشعارات
           </button>
-        </div>
+                </div>
         <div id="headerRoleBadge" class="header-role-name hidden"></div>
         <div class="header-dates-col">
-          <span id="headerDateOnly" class="header-gregorian-date">10/12/2026</span>
+          <span id="headerDateOnly" class="header-gregorian-date"><bdi dir="ltr">10/12/2026</bdi> م</span>
           <span id="headerHijriDate" class="header-hijri-date"></span>
         </div>
       </div>
@@ -3765,8 +3768,19 @@
         return `ختمة يوم الخميس ${this.getDateOnlyLabel(weekNumber)}`;
       },
 
-      buildWhatsappDigest(state) {
+            buildWhatsappDigest(state) {
         const weekNum = state.currentWeek;
+        const calcJuz = (baseJuz, wk) => {
+          if (this && typeof this.calculateJuzForWeek === "function") {
+            return this.calculateJuzForWeek(baseJuz, wk);
+          }
+          if (typeof KhatmaDataLayer !== "undefined" && typeof KhatmaDataLayer.calculateJuzForWeek === "function") {
+            return KhatmaDataLayer.calculateJuzForWeek(baseJuz, wk);
+          }
+          const base = Number(baseJuz) || 1;
+          const offset = Number(wk) || 0;
+          return ((((base - 1 + offset) % TOTAL_SLOTS) + TOTAL_SLOTS) % TOTAL_SLOTS) + 1;
+        };
         const dateHeader = this.getThursdayDateLabel(weekNum);
         const preamble = (state.templateConfig && state.templateConfig.preambleLines) || DEFAULT_PREAMBLE_LINES;
         const postamble = (state.templateConfig && state.templateConfig.postambleLines) || DEFAULT_POSTAMBLE_LINES;
@@ -3794,7 +3808,7 @@
           state.members
             .filter((m) => Number(m.khatmaId) === Number(khatma.id))
             .forEach((m) => {
-              const currentJuz = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              const currentJuz = calcJuz(m.baseJuz, weekNum);
               memberByCurrentJuz.set(currentJuz, m);
             });
 
@@ -3833,6 +3847,17 @@
 
       buildReportPayload(state, reportType, scopeValue) {
         const weekNum = state.currentWeek;
+        const calcJuz = (baseJuz, wk) => {
+          if (this && typeof this.calculateJuzForWeek === "function") {
+            return this.calculateJuzForWeek(baseJuz, wk);
+          }
+          if (typeof KhatmaDataLayer !== "undefined" && typeof KhatmaDataLayer.calculateJuzForWeek === "function") {
+            return KhatmaDataLayer.calculateJuzForWeek(baseJuz, wk);
+          }
+          const base = Number(baseJuz) || 1;
+          const offset = Number(wk) || 0;
+          return ((((base - 1 + offset) % TOTAL_SLOTS) + TOTAL_SLOTS) % TOTAL_SLOTS) + 1;
+        };
         const dateHeader = this.getDateOnlyLabel(weekNum);
         const scopeLabel = this.getScopeLabel(state, scopeValue);
         const scopedMembers = this.getScopeMembers(state, scopeValue);
@@ -3846,7 +3871,7 @@
             .map((m) => {
               const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
               const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
-              const juz = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              const juz = calcJuz(m.baseJuz, weekNum);
               return `• ${m.name} (${kTitle} - الجزء ${juz})`;
             });
 
@@ -3865,7 +3890,7 @@
             .map((m) => {
               const khatma = state.khatmas.find((k) => Number(k.id) === Number(m.khatmaId));
               const kTitle = khatma ? khatma.title : `الختمة ${m.khatmaId}`;
-              const juz = this.calculateJuzForWeek(m.baseJuz, weekNum);
+              const juz = calcJuz(m.baseJuz, weekNum);
               return `• ${m.name} (${kTitle} - الجزء ${juz})`;
             });
 
@@ -5512,7 +5537,10 @@
     function renderHeaderDateAndRole() {
   const now = new Date();
   const gregorianNumeric = `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
-  document.getElementById("headerDateOnly").textContent = gregorianNumeric;
+  const gregEl = document.getElementById("headerDateOnly");
+  if (gregEl) {
+    gregEl.innerHTML = `<bdi dir="ltr">${gregorianNumeric}</bdi> م`;
+  }
 
   const h = getEffectiveHijriDate(now);
   const hijriEl = document.getElementById("headerHijriDate");
@@ -7019,3 +7047,5 @@
   </script>
 </body>
 </html>
+
+
