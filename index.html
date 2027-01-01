@@ -6884,8 +6884,21 @@
       updateNotifSoftBanners();
     }
 
-    async function refreshSyncNow() {
+           async function refreshSyncNow() {
       if (isSyncLocked) return;
+      if (sessionRole === "admin" && hasAnyAdminEditInProgress()) return;
+
+      try {
+        const pulled = await KhatmaDataLayer.pullStateFromSupabase(appState);
+        if (pulled && typeof pulled === "object") {
+          appState = pulled;
+          renderAll(false);
+          return;
+        }
+      } catch (err) {
+        console.error(err);
+      }
+
       appState = await KhatmaDataLayer.reconcileProgressFromParts(appState);
       renderAll(false);
     }
@@ -6962,3 +6975,4 @@
   </script>
 </body>
 </html>
+
