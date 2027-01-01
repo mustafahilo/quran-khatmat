@@ -3204,12 +3204,9 @@
           });
 
           let members;
-          if (localUpdatedAt > cloudMembersUpdatedAt && Array.isArray(currentLocal.members) && currentLocal.members.length > 0) {
-            members = currentLocal.members.map((m) => ({ ...m }));
-            cloudUpdatedAt = localUpdatedAt;
-          } else if (cloudMembers) {
+          if (cloudMembers) {
             members = cloudMembers.map((m) => ({ ...m }));
-            // Preserve any local members added/modified if localUpdatedAt is close or slot was empty
+            // Preserve genuinely new local members only if a matching cloud member does not exist.
             (currentLocal.members || []).forEach((lm) => {
               const idx = members.findIndex(
                 (cm) => cm.id === lm.id || (Number(cm.khatmaId) === Number(lm.khatmaId) && Number(cm.slotNumber) === Number(lm.slotNumber))
@@ -3279,6 +3276,20 @@
               };
             });
           }
+
+          // Supabase progress rows are the final authority for the visible status.
+          // This rebuild avoids stale local/summary state taking precedence across devices.
+          Object.entries(mergedProgress).forEach(([wk, weekMap]) => {
+            Object.entries(weekMap || {}).forEach(([memberId, status]) => {
+              const dbStatus = dbProgressStatusByMember.get(`${wk}_${memberId}`);
+              if (dbStatus) {
+                weekMap[memberId] = {
+                  acknowledged: dbStatus.acknowledged,
+                  completed: dbStatus.completed
+                };
+              }
+            });
+          });
 
           const parsedMessages = [];
           const seenMsgKeys = new Set();
