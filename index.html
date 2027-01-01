@@ -2918,16 +2918,24 @@
         }
       },
 
-      async syncProgressToSupabase(state, weekNumber, member) {
+            async syncProgressToSupabase(state, weekNumber, member) {
         const cleanPhone = this.normalizePhone(member.phone);
         const juzNum = this.calculateJuzForWeek(member.baseJuz, weekNumber);
         const prog = this.getMemberProgress(state, weekNumber, member.id);
         const pendingKey = `${weekNumber}_${member.id}`;
 
         if (!state.pendingProgressIds) state.pendingProgressIds = {};
+        const prevEntry = state.pendingProgressIds[pendingKey] || {};
+        if ((prevEntry.conflictRetries || 0) >= 2) {
+          delete state.pendingProgressIds[pendingKey];
+          this.saveLocalState(state);
+          return false;
+        }
+
         state.pendingProgressIds[pendingKey] = {
           acknowledged: prog.acknowledged,
           completed: prog.completed,
+          conflictRetries: prevEntry.conflictRetries || 0,
           ts: Date.now()
         };
         this.saveLocalState(state);
@@ -2951,7 +2959,7 @@
               subscriber_name: member.name,
               notified_status: notifiedStatus,
               read_status: readStatus
-            }], "id"),
+            }], "khatma_id,part_number"),
             SupabaseClient.patch(
               "khatmat",
               `id=eq.${encodeURIComponent("khatma-1")}`,
@@ -2976,6 +2984,16 @@
           setSyncBadge("online", "متصل · SB");
           return true;
         } catch (err) {
+          const errText = String((err && err.message) || err || "");
+          const isConflict = errText.includes("409") || errText.includes("23505");
+          if (isConflict && state.pendingProgressIds && state.pendingProgressIds[pendingKey]) {
+            const entry = state.pendingProgressIds[pendingKey];
+            entry.conflictRetries = (entry.conflictRetries || 0) + 1;
+            if (entry.conflictRetries >= 2) {
+              delete state.pendingProgressIds[pendingKey];
+            }
+            this.saveLocalState(state);
+          }
           console.error(err);
           setSyncBadge("offline", "محلي · SB");
           return false;
@@ -2989,9 +3007,11 @@
         const partRows = members.map((member) => {
           const pendingKey = `${weekNumber}_${member.id}`;
           const prog = this.getMemberProgress(state, weekNumber, member.id);
+          const prevEntry = state.pendingProgressIds[pendingKey] || {};
           state.pendingProgressIds[pendingKey] = {
             acknowledged: prog.acknowledged,
             completed: prog.completed,
+            conflictRetries: prevEntry.conflictRetries || 0,
             ts: Date.now()
           };
           return {
@@ -3010,7 +3030,7 @@
         const metaJson = this.buildSharedMetaPayload(state);
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {
-            await SupabaseClient.upsert("khatma_parts", partRows, "id");
+            await SupabaseClient.upsert("khatma_parts", partRows, "khatma_id,part_number");
 
             for (const row of partRows) {
               await SupabaseClient.patch(
@@ -3057,6 +3077,21 @@
             setSyncBadge("online", "متصل · SB");
             return true;
           } catch (err) {
+            const errText = String((err && err.message) || err || "");
+            const isConflict = errText.includes("409") || errText.includes("23505");
+            if (isConflict) {
+              members.forEach((member) => {
+                const key = `${weekNumber}_${member.id}`;
+                if (state.pendingProgressIds && state.pendingProgressIds[key]) {
+                  state.pendingProgressIds[key].conflictRetries =
+                    (state.pendingProgressIds[key].conflictRetries || 0) + 1;
+                }
+              });
+              this.saveLocalState(state);
+              console.error(err);
+              setSyncBadge("offline", "محلي · SB");
+              break;
+            }
             if (attempt < 3) {
               await new Promise((resolve) => setTimeout(resolve, attempt * 700));
               continue;
@@ -3075,6 +3110,11 @@
         if (keys.length === 0) return;
 
         for (const k of keys) {
+          const item = pending[k];
+          if (item && (item.conflictRetries || 0) >= 2) {
+            delete state.pendingProgressIds[k];
+            continue;
+          }
           const splitIdx = k.indexOf("_");
           if (splitIdx === -1) continue;
           const wk = Number(k.slice(0, splitIdx));
@@ -3086,6 +3126,7 @@
             delete state.pendingProgressIds[k];
           }
         }
+        this.saveLocalState(state);
       },
 
       async syncMessageToSupabase(msgObj, stateRef) {
