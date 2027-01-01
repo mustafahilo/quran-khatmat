@@ -1,4 +1,4 @@
-const CACHE_NAME = "khatmat-pwa-v7_10";
+const CACHE_NAME = "khatmat-pwa-v7_11";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

@@ -3264,11 +3264,6 @@
               );
               if (!member) return;
 
-              const pendingKey = `${wk}_${member.id}`;
-              if (currentLocal.pendingProgressIds && currentLocal.pendingProgressIds[pendingKey]) {
-                return;
-              }
-
               if (!mergedProgress[wk]) mergedProgress[wk] = {};
               const dbCompleted = part.read_status === "تمت القراءة" || part.notified_status === "تمت القراءة";
               const dbAcknowledged = dbCompleted || part.notified_status === "علم بالتبليغ" || part.notified_status === "تم التبليغ";
