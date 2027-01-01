@@ -3571,7 +3571,27 @@
       },
 
 
-        const matches = state.members.filter((m) => {
+              findMembersByPhone(state, phoneInput) {
+        const clean = this.normalizePhone(phoneInput);
+        if (!clean) return [];
+        const proxyLinks = (state && state.proxyLinks) || {};
+        const delegateNames = new Set();
+        const delegatedMemberIds = new Set();
+
+        Object.entries(proxyLinks).forEach(([k, v]) => {
+          if (v && typeof v === "object" && v.deceased !== false) {
+            const dPhone = this.normalizePhone(v.delegatePhone);
+            if (dPhone && dPhone === clean) {
+              if (k.startsWith("name:")) {
+                delegateNames.add(k.slice(5));
+              } else {
+                delegatedMemberIds.add(k);
+              }
+            }
+          }
+        });
+
+        const matches = (state.members || []).filter((m) => {
           if (this.normalizePhone(m.phone) === clean) return true;
           if (delegatedMemberIds.has(m.id)) return true;
           if (delegateNames.has(normalizeNameKey(m.name))) return true;
@@ -3582,6 +3602,7 @@
           (a, b) => Number(a.khatmaId) - Number(b.khatmaId) || Number(a.slotNumber) - Number(b.slotNumber)
         );
       },
+
 
       resolveSubscriberDisplayName(matches, phoneInput) {
         if (!Array.isArray(matches) || matches.length === 0) return "مشترك";
