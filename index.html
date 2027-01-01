@@ -3012,6 +3012,34 @@
           try {
             await SupabaseClient.upsert("khatma_parts", partRows, "id");
 
+            await Promise.allSettled(
+              partRows.map((row) =>
+                SupabaseClient.patch(
+                  "khatma_parts",
+                  `id=eq.${encodeURIComponent(row.id)}`,
+                  {
+                    notified_status: "تمت القراءة",
+                    read_status: "تمت القراءة"
+                  }
+                )
+              )
+            );
+
+            const verifiedParts = await SupabaseClient.select(
+              "khatma_parts",
+              `select=*&id=in.(${partRows.map((row) => encodeURIComponent(row.id)).join(",")})`
+            );
+            const verifiedIds = new Set(
+              (Array.from(verifiedParts || [])).filter((row) =>
+                row.read_status === "تمت القراءة" ||
+                row.notified_status === "تمت القراءة"
+              ).map((row) => row.id)
+            );
+            const allVerified = partRows.every((row) => verifiedIds.has(row.id));
+            if (!allVerified) {
+              throw new Error("Progress rows were not verified after upsert");
+            }
+
             // نجاح حفظ أجزاء القراءة هو معيار نجاح التبليغ؛ تحديث الملخص
             // الإضافي لا يمنع إخفاء الحالة المحلية عند نجاح الحفظ الأساسي.
             SupabaseClient.patch(
