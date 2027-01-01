@@ -3010,14 +3010,15 @@
         const metaJson = this.buildSharedMetaPayload(state);
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {
-            await Promise.all([
-              SupabaseClient.upsert("khatma_parts", partRows, "id"),
-              SupabaseClient.patch(
-                "khatmat",
-                "id=eq.khatma-1",
-                { week_label: metaJson }
-              )
-            ]);
+            await SupabaseClient.upsert("khatma_parts", partRows, "id");
+
+            // نجاح حفظ أجزاء القراءة هو معيار نجاح التبليغ؛ تحديث الملخص
+            // الإضافي لا يمنع إخفاء الحالة المحلية عند نجاح الحفظ الأساسي.
+            SupabaseClient.patch(
+              "khatmat",
+              "id=eq.khatma-1",
+              { week_label: metaJson }
+            ).catch(() => null);
 
             members.forEach((member) => {
               delete state.pendingProgressIds[`${weekNumber}_${member.id}`];
@@ -6778,7 +6779,7 @@
       if (document.visibilityState === "visible" && !isSyncLocked && !hasAnyAdminEditInProgress() && Date.now() >= pendingLocalMutationUntil) {
         refreshSyncNow();
       }
-    }, 5000);
+    }, 15000);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && !isSyncLocked && !hasAnyAdminEditInProgress() && Date.now() >= pendingLocalMutationUntil) {
