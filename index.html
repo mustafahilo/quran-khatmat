@@ -1395,11 +1395,29 @@
     async function fastSyncSubscribersTable(state) {
       const subscriberRows = buildDeduplicatedSubscriberRows(state);
       if (subscriberRows.length === 0) return true;
+      // Deduplicate by phone AND by id so neither unique constraint collides
+      const byPhone = new Map();
+      const byId = new Map();
+      subscriberRows.forEach((row) => {
+        if (!byPhone.has(row.phone) && !byId.has(row.id)) {
+          byPhone.set(row.phone, row);
+          byId.set(row.id, row);
+        }
+      });
+      const cleanRows = Array.from(byPhone.values());
       try {
-       await SupabaseClient.upsert("subscribers", subscriberRows, "phone");
+        await SupabaseClient.upsert("subscribers", cleanRows, "id");
         return true;
       } catch (e) {
-        await Promise.allSettled(subscriberRows.map((row) => SupabaseClient.patch("subscribers", `phone=eq.${encodeURIComponent(row.phone)}`, { full_name: row.full_name, notes: row.notes, is_active: true }).catch(() => null)));
+        // Fallback: PATCH existing by phone, then try id
+        await Promise.allSettled(cleanRows.map(async (row) => {
+          try {
+            const patched = await SupabaseClient.patch("subscribers", `phone=eq.${encodeURIComponent(row.phone)}`, { full_name: row.full_name, notes: row.notes, is_active: true });
+            if (!Array.isArray(patched) || patched.length === 0) {
+              await SupabaseClient.upsert("subscribers", [row], "id");
+            }
+          } catch (_) {}
+        }));
         return true;
       }
     }
@@ -1760,8 +1778,10 @@
                 if (meta.announcement && typeof meta.announcement === "object") cloudAnnouncement = { id: String(meta.announcement.id || ""), text: String(meta.announcement.text || "").slice(0, 600), active: meta.announcement.active === true, updatedAt: Number(meta.announcement.updatedAt) || 0 };
                 if (typeof meta.prayerAlertsAuto === "boolean") cloudPrayerAlertsAuto = meta.prayerAlertsAuto;
               }
-              if (Array.isArray(meta.preambleLines)) templateConfig.preambleLines = meta.preambleLines;
-              if (Array.isArray(meta.postambleLines)) templateConfig.postambleLines = meta.postambleLines;
+              if (rowTs >= localUpdatedAt || Date.now() < pendingLocalMutationUntil) {
+                if (Array.isArray(meta.preambleLines)) templateConfig.preambleLines = meta.preambleLines;
+                if (Array.isArray(meta.postambleLines)) templateConfig.postambleLines = meta.postambleLines;
+              }
               if (meta.customPhones && typeof meta.customPhones === "object") {
                 Object.entries(meta.customPhones).forEach(([k, v]) => {
                   const cleanVal = v ? String(v).replace(/\s+/g, "").trim() : "";
@@ -2019,8 +2039,9 @@
         const postamble = (state.templateConfig && state.templateConfig.postambleLines) || DEFAULT_POSTAMBLE_LINES;
         const lines = [];
         if (preamble.length > 0) {
-          lines.push(preamble[0], dateHeader);
-          if (preamble.length > 1) { lines.push(""); for (let i = 1; i < preamble.length; i++) lines.push(preamble[i]); }
+          lines.push(dateHeader);
+          lines.push("");
+          for (let i = 0; i < preamble.length; i++) lines.push(preamble[i]);
         } else { lines.push(dateHeader); }
         lines.push("");
         state.khatmas.forEach((khatma) => {
@@ -2087,6 +2108,10 @@
         if (firstKhatmaIdx > 0) {
           const rawPreamble = lines.slice(0, firstKhatmaIdx).filter((l) => { const t = l.trim(); return !/^(?:ختمة\s+)?يوم الخميس\s+\d+\/\d+\/\d+$/.test(t) && !/^الأسبوع\s+-?\d+$/.test(t); });
           while (rawPreamble.length > 0 && rawPreamble[rawPreamble.length - 1].trim() === "") rawPreamble.pop();
+          // Keep user's edited preamble even if empty, and strip leading date/title line if it matches dateHeader
+          if (rawPreamble.length > 0 && rawPreamble[0].trim() === this.getThursdayDateLabel(state.currentWeek)) {
+            rawPreamble.shift();
+          }
           state.templateConfig.preambleLines = rawPreamble;
         }
         if (lastSlotIdx !== -1 && lastSlotIdx + 1 < lines.length) {
