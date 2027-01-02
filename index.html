@@ -1396,7 +1396,7 @@
       const subscriberRows = buildDeduplicatedSubscriberRows(state);
       if (subscriberRows.length === 0) return true;
       try {
-        await SupabaseClient.upsert("subscribers", subscriberRows, "id");
+       await SupabaseClient.upsert("subscribers", subscriberRows, "phone");
         return true;
       } catch (e) {
         await Promise.allSettled(subscriberRows.map((row) => SupabaseClient.patch("subscribers", `phone=eq.${encodeURIComponent(row.phone)}`, { full_name: row.full_name, notes: row.notes, is_active: true }).catch(() => null)));
@@ -1477,28 +1477,30 @@
           const khatmaRows = state.khatmas.map((k, idx) => ({ id: `khatma-${k.id}`, title: k.title, week_label: metaJson, is_active: true, sort_order: idx + 1 }));
           await SupabaseClient.upsert("khatmat", khatmaRows, "id");
 
-          const partRows = [];
-          const activeWeeks = new Set([String(state.currentWeek), ...Object.keys(state.progressByWeek || {})]);
+          const partMap = new Map();
+          const weekNum = Number(state.currentWeek) || 0;
           state.khatmas.forEach((khatma) => {
             const khatmaIdText = `khatma-${khatma.id}`;
             for (let slot = 1; slot <= TOTAL_SLOTS; slot++) {
               const member = state.members.find((m) => Number(m.khatmaId) === Number(khatma.id) && Number(m.slotNumber) === slot);
-              activeWeeks.forEach((wk) => {
-                const weekNum = Number(wk);
-                const juzNum = this.calculateJuzForWeek(slot, weekNum);
-                if (member) {
-                  const cleanPhone = this.normalizePhone(member.phone);
-                  const prog = this.getMemberProgress(state, weekNum, member.id);
-                  const isDone = prog.completed || prog.acknowledged;
-                  partRows.push({ id: `part_w${weekNum}_k${khatma.id}_s${slot}`, khatma_id: khatmaIdText, part_number: juzNum, subscriber_phone: cleanPhone, subscriber_name: member.name, notified_status: isDone ? "تمت القراءة" : "لم يُبلّغ", read_status: isDone ? "تمت القراءة" : "لم تُقرأ" });
-                } else {
-                  partRows.push({ id: `part_w${weekNum}_k${khatma.id}_s${slot}`, khatma_id: khatmaIdText, part_number: juzNum, subscriber_phone: "", subscriber_name: "شاغر", notified_status: "لم يُبلّغ", read_status: "لم تُقرأ" });
-                }
+              const juzNum = this.calculateJuzForWeek(slot, weekNum);
+              const cleanPhone = member ? this.normalizePhone(member.phone) : "";
+              const prog = member ? this.getMemberProgress(state, weekNum, member.id) : { completed: false, acknowledged: false };
+              const isDone = prog.completed || prog.acknowledged;
+              partMap.set(`${khatmaIdText}__${juzNum}`, {
+                id: `part_w${weekNum}_k${khatma.id}_s${slot}`,
+                khatma_id: khatmaIdText,
+                part_number: juzNum,
+                subscriber_phone: cleanPhone,
+                subscriber_name: member ? member.name : "شاغر",
+                notified_status: isDone ? "تمت القراءة" : "لم يُبلّغ",
+                read_status: isDone ? "تمت القراءة" : "لم تُقرأ"
               });
             }
           });
+          const partRows = Array.from(partMap.values());
           const tasks = [];
-          if (partRows.length > 0) tasks.push(SupabaseClient.upsert("khatma_parts", partRows, "id"));
+          if (partRows.length > 0) tasks.push(SupabaseClient.upsert("khatma_parts", partRows, "khatma_id,part_number"));
           tasks.push(fastSyncSubscribersTable(state));
           await Promise.all(tasks);
           state.pendingProgressIds = {};
@@ -2009,7 +2011,11 @@
       buildWhatsappDigest(state) {
         const weekNum = state.currentWeek;
         const dateHeader = this.getThursdayDateLabel(weekNum);
-        const preamble = (state.templateConfig && state.templateConfig.preambleLines) || DEFAULT_PREAMBLE_LINES;
+        const rawPreamble = (state.templateConfig && state.templateConfig.preambleLines) || DEFAULT_PREAMBLE_LINES;
+        const preamble = rawPreamble.filter((line) => {
+          const t = String(line || "").trim();
+          return !/^(?:ختمة\s+)?يوم الخميس\s+\d+\/\d+\/\d+$/.test(t) && !/^الأسبوع\s+-?\d+$/.test(t);
+        });
         const postamble = (state.templateConfig && state.templateConfig.postambleLines) || DEFAULT_POSTAMBLE_LINES;
         const lines = [];
         if (preamble.length > 0) {
@@ -2079,7 +2085,7 @@
           if (isSlotLine(lines[i])) lastSlotIdx = i;
         }
         if (firstKhatmaIdx > 0) {
-          const rawPreamble = lines.slice(0, firstKhatmaIdx).filter((l) => { const t = l.trim(); return !/^يوم الخميس\s+\d+\/\d+\/\d+$/.test(t) && !/^الأسبوع\s+-?\d+$/.test(t); });
+          const rawPreamble = lines.slice(0, firstKhatmaIdx).filter((l) => { const t = l.trim(); return !/^(?:ختمة\s+)?يوم الخميس\s+\d+\/\d+\/\d+$/.test(t) && !/^الأسبوع\s+-?\d+$/.test(t); });
           while (rawPreamble.length > 0 && rawPreamble[rawPreamble.length - 1].trim() === "") rawPreamble.pop();
           state.templateConfig.preambleLines = rawPreamble;
         }
